@@ -1,6 +1,6 @@
 # WoW ikuisesti suomeksi
 
-Suomennoslisäosa WoW Foreverin englanninkieliseen peliohjelmaan. Käännöksiä on Mulgoren ja Risteyksen tehtäviin, Karujen maiden keidas- ja druidiketjuihin sekä taurendruidin loitsuihin tasolle 18. Käyttöliittymästä on käännetty muun muassa tehtäväseurantaa, tehtäväpäiväkirjaa, karttaa, minikarttaa, loitsukirjaa, loitsupalkkia ja pelivalikkoa.
+Suomennoslisäosa WoW Foreverin englanninkieliseen peliohjelmaan. Käännöksiä on Mulgoren, Risteyksen ja Ratchetin tehtäviin, Taurajon leirille ja Valittaviin luoliin vieviin ketjuihin sekä taurendruidin loitsuihin tasolle 24. Käyttöliittymästä on käännetty muun muassa tehtäväseurantaa, tehtäväpäiväkirjaa, karttaa, minikarttaa, loitsukirjaa, loitsupalkkia ja pelivalikkoa.
 
 Pura kansio `wow-ikuisesti-suomeksi` pelin `_forever_/Interface/AddOns`-kansioon. Valitse pelin lisäosaluettelosta **WoW ikuisesti suomeksi** ja poista Forever Rosetta Stone käytöstä testin ajaksi, jotta näet tämän lisäosan tekemät muutokset. Suomennokset ovat oletuksena päällä. Komento `/wis` avaa asetukset.
 
