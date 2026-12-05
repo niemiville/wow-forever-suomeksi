@@ -1,9 +1,9 @@
 # Release: runs when a pull request is merged into main.
 #
 # Job "github-release":
-#   1. Reads "## Version:" from wow_pa_svenska.toc.
+#   1. Reads "## Version:" from wow-ikuisesti-suomeksi.toc.
 #   2. Stops quietly if the tag v<version> already exists (version not bumped).
-#   3. Builds WowPaSvenska-<version>.zip (same contents as the old manual release).
+#   3. Builds WoWIkuisestiSuomeksi-<version>.zip.
 #   4. Creates the GitHub release v<version> with the zip attached.
 #
 # Job "curseforge" (after github-release):
@@ -41,8 +41,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ADDON_DIR: wow_pa_svenska
-  ZIP_PREFIX: WowPaSvenska
+  ADDON_DIR: wow-ikuisesti-suomeksi
+  ZIP_PREFIX: WoWIkuisestiSuomeksi
   CF_API: https://wow.curseforge.com/api
   CF_GAME_VERSION: "1.60.1"
   CF_RELEASE_TYPE: release
@@ -106,8 +106,9 @@ jobs:
         run: |
           tmp=$(mktemp -d)
           git archive HEAD --prefix="$ADDON_DIR/" | tar -x -C "$tmp"
-          (cd "$tmp/$ADDON_DIR" && rm -rf .github tests tools AGENTS.md CONTRIBUTING.md README.md CHANGELOG.md .gitignore)
-          (cd "$tmp" && zip -rq "$GITHUB_WORKSPACE/$NAME.zip" "$ADDON_DIR")
+          (cd "$tmp" && zip -rq "$GITHUB_WORKSPACE/$NAME.zip" \
+            "$ADDON_DIR/$ADDON_DIR.toc" "$ADDON_DIR/"*.lua "$ADDON_DIR/Bindings.xml" \
+            "$ADDON_DIR/LICENSE" "$ADDON_DIR/README.md" "$ADDON_DIR/Data/fiFI")
           unzip -l "$NAME.zip"
 
       - name: Create GitHub release

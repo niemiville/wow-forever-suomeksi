@@ -23,7 +23,7 @@ class DumpRuntimeTest(unittest.TestCase):
         self.addon = Path(self.tmp.name)
         (self.addon / "Data").mkdir()
         self.write("Core.lua", CORE)
-        self.write("wow_pa_svenska.toc", TOC)
+        self.write("wow-ikuisesti-suomeksi.toc", TOC)
 
     def write(self, rel, text):
         (self.addon / rel).write_bytes(text.encode("utf-8"))
@@ -112,7 +112,7 @@ class DumpRuntimeTest(unittest.TestCase):
         second = subprocess.run([LUA, str(SCRIPT), str(ROOT)], capture_output=True, check=True).stdout
         self.assertEqual(first, second)
         tables = {line.split(b"\t", 1)[0] for line in first.splitlines()}
-        for name in (b"quest", b"npc", b"item", b"spell", b"gossip", b"zone", b"ui", b"qtext"):
+        for name in (b"quest", b"npc", b"item", b"spell", b"chat", b"zone", b"ui", b"qtext"):
             self.assertIn(name, tables)
         self.assertTrue(all(len(l.split(b"\t")) == 6 for l in first.splitlines()))
 

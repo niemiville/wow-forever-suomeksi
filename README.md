@@ -1,4 +1,14 @@
-# WoW på Svenska
+# WoW ikuisesti suomeksi
+
+Suomennoslisäosa WoW Foreverin englanninkieliseen peliohjelmaan. Ensimmäinen versio kattaa Mulgoren aloitustehtäviä, taurendruidin alkupään loitsuja sekä pelin omia näkymiä. Siihen kuuluvat tehtäväseuranta, tehtäväpäiväkirja, kartta, minikartta, loitsupalkki ja yleisimmät valikot.
+
+Pura kansio `wow-ikuisesti-suomeksi` pelin `_forever_/Interface/AddOns`-kansioon. Valitse pelin lisäosaluettelosta **WoW ikuisesti suomeksi** ja poista Forever Rosetta Stone käytöstä testin ajaksi, jotta näet tämän lisäosan tekemät muutokset. Suomennokset ovat oletuksena päällä. Komento `/wis` avaa asetukset.
+
+Kartalla käännetään käyttöliittymän tekstikenttiä. Osa paikannimistä on piirretty itse karttakuvaan. Niiden kääntäminen vaatisi erillisen toteutuksen. Kääntämättömät kohdat näkyvät englanniksi.
+
+Tekninen pohja on [Croes1:n WoW på Svenska](https://github.com/Croes1/wow-pa-svenska), joka pohjautuu Ninsewin Världen av Krigskraftiin. Mulgoren suomennokset on siirretty [Forever Rosetta Stone -forkin finnish-haarasta](https://github.com/niemiville/forever-rosetta-stone/tree/818159e47d). Alla on alkuperäisen ruotsinkielisen projektin kuvaus.
+
+## WoW på Svenska
 
 *World of Warcraft, fast på svenska.*
 

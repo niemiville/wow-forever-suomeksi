@@ -25,7 +25,7 @@ WPS.ORIG_KEYS = {
 	{ key = "ALT", label = "Alt", down = function() return IsAltKeyDown and IsAltKeyDown() end },
 	{ key = "CTRL", label = "Ctrl", down = function() return IsControlKeyDown and IsControlKeyDown() end },
 	{ key = "SHIFT", label = "Shift", down = function() return IsShiftKeyDown and IsShiftKeyDown() end },
-	{ key = "NONE", label = "Av" },
+	{ key = "NONE", label = "Pois" },
 }
 
 local function OrigKey()
@@ -56,21 +56,21 @@ end
 
 -- Rutorna i inställningspanelen (Options.lua) och /wps <namn> on|off. group styr rubriken i panelen.
 WPS.CATEGORIES = {
-	{ key = "quest", group = "Innehåll", label = "Uppdrag", desc = "Uppdragsfönster, uppdragslogg, kartans uppdragslista och spåraren" },
-	{ key = "gossip", group = "Innehåll", label = "Dialog med NPC:er", desc = "Det NPC:er säger när du talar med dem, och dina svarsalternativ" },
-	{ key = "item", group = "Innehåll", label = "Föremål", desc = "Namn och beskrivning i tooltips, namn i väskor, yrkes- och handelsfönster" },
-	{ key = "spell", group = "Innehåll", label = "Besvärjelser och förmågor", desc = "Tooltips, buffar, castbars och namn i besvärjelseboken" },
-	{ key = "npc", group = "Innehåll", label = "NPC-namn", desc = "Namn i tooltips och på ramar, NPC-repliker i chatten" },
-	{ key = "zone", group = "Innehåll", label = "Platsnamn", desc = "Zoner vid områdesbyte, på minikartan och kartan" },
-	{ key = "chat", group = "Gränssnitt", label = "Systemmeddelanden i chatten", desc = "Byte, anseende, erfarenhet och liknande" },
-	{ key = "ui", group = "Gränssnitt", label = "Fönster och knappar", desc = "Rollfigurspanel, inställningar, spelmeny, karta och andra Blizzard-fönster" },
-	{ key = "uimenu", group = "Gränssnitt", label = "Högerklicksmenyer", desc = "Menyerna på porträtt och i grupp- och vänlistan" },
+	{ key = "quest", group = "Sisältö", label = "Tehtävät", desc = "Tehtävädialogi, tehtäväpäiväkirja ja seuranta" },
+	{ key = "gossip", group = "Sisältö", label = "Hahmojen vuoropuhelu", desc = "Pelihahmojen repliikit ja vastausvaihtoehdot" },
+	{ key = "item", group = "Sisältö", label = "Esineet", desc = "Esineiden nimet ja kuvaukset" },
+	{ key = "spell", group = "Sisältö", label = "Loitsut ja kyvyt", desc = "Loitsukirja, loitsupalkki, vaikutukset ja työkaluvihjeet" },
+	{ key = "npc", group = "Sisältö", label = "Pelihahmojen nimet", desc = "Nimet kehyksissä ja työkaluvihjeissä" },
+	{ key = "zone", group = "Sisältö", label = "Paikannimet", desc = "Kartan ja minikartan paikannimet sekä alueelle saapumisen ilmoitukset" },
+	{ key = "chat", group = "Käyttöliittymä", label = "Järjestelmäviestit", desc = "Saaliista, maineesta, kokemuksesta ja tehtävistä kertovat viestit" },
+	{ key = "ui", group = "Käyttöliittymä", label = "Ikkunat ja painikkeet", desc = "Esimerkiksi hahmoikkuna, asetukset, pelivalikko ja kartta" },
+	{ key = "uimenu", group = "Käyttöliittymä", label = "Pikavalikot", desc = "Muotokuvien, ryhmän ja kaverilistan valikot" },
 	-- Inte en översättningskategori utan ett val; "Allt på/av" i panelen rör den inte (noall).
-	{ key = "meters", group = "Gränssnitt", label = "Avstånd i meter", desc = "Avstånd räknas om från yards till meter (30 yards blir 27 m); annars visas yards", noall = true },
+	{ key = "meters", group = "Käyttöliittymä", label = "Etäisyys metreinä", desc = "Muunna jaardit metreiksi (30 jaardia on noin 27 m)", noall = true },
 }
 
 function WPS.Print(...)
-	print("|cff33ff99WPS|r:", ...)
+	print("|cff33ff99WIS|r:", ...)
 end
 
 -- djb2. Samma hash ger nycklarna i Data/Gossip.lua (se Key i GossipText.lua).
@@ -122,35 +122,30 @@ end
 -- yards. Därför byts enheten mot yard, eller talet räknas om när rutan är ikryssad.
 function WPS.SpellDistances(s)
 	if type(s) ~= "string" then return s end
-	return (s:gsub("(%d[%d%.]*) meter", function(n)
-		if WPS.On("meters") then
-			local m = WPS.Meters(n)
-			return m and (m .. " meter")
-		end
-		return n .. " yard"
+	if not WPS.On("meters") then return s end
+	return (s:gsub("(%d[%d%.,]*) jaardia", function(n)
+		local m = WPS.Meters(n:gsub(",", "."))
+		return m and (m .. " metriä")
 	end))
 end
 
 local function OnEvent(_, event, name)
 	if event == "ADDON_LOADED" and name == ADDON then
-		WPSDB = WPSDB or {}
-		-- Dialog följde förr rutan för uppdrag: behåll spelarens val när den nya rutan dyker upp.
-		if WPSDB.gossip == nil and WPSDB.quest ~= nil then WPSDB.gossip = WPSDB.quest end
-		WPSDB.tipDebug = nil -- felsökningen slås på för hand varje session; loggen (tipLog) ligger kvar
-		WPSDB.origLine = nil -- rutan finns inte längre (raden gav taint och togs bort)
+		WISDB = WISDB or {}
+		WISDB.tipDebug = nil
 		for k, v in pairs(DEFAULTS) do
-			if WPSDB[k] == nil then WPSDB[k] = v end
+			if WISDB[k] == nil then WISDB[k] = v end
 		end
-		WPS.db = WPSDB
+		WPS.db = WISDB
 	elseif event == "PLAYER_LOGIN" then
 		for _, fn in ipairs(WPS.initFuncs or {}) do
 			local ok, err = pcall(fn)
-			if not ok then WPS.Print("Fel vid start:", err) end
+			if not ok then WPS.Print("Virhe käynnistyksessä:", err) end
 		end
 		-- Versionen skrivs i chatten vid inloggning och /reload (PLAYER_LOGIN kommer vid båda).
 		local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 		local version = get and get(ADDON, "Version") or "?"
-		WPS.Print(("version %s laddad. /wps öppnar inställningarna."):format(version))
+		WPS.Print(("Versio %s ladattu. Avaa asetukset komennolla /wis."):format(version))
 	end
 end
 
@@ -170,12 +165,12 @@ frame:SetScript("OnEvent", OnEvent)
 ---------------------------------------------------------------------------
 
 local CLASS_SV = {
-	WARRIOR = "Krigare", MAGE = "Magiker", PRIEST = "Präst", DRUID = "Druid", HUNTER = "Jägare",
-	ROGUE = "Skurk", PALADIN = "Paladin", SHAMAN = "Schaman", WARLOCK = "Häxmästare",
+	WARRIOR = "Soturi", MAGE = "Maagi", PRIEST = "Pappi", DRUID = "Druidi", HUNTER = "Metsästäjä",
+	ROGUE = "Rosvo", PALADIN = "Paladiini", SHAMAN = "Šamaani", WARLOCK = "Noita",
 }
 local RACE_SV = {
-	Human = "Människa", Dwarf = "Dvärg", NightElf = "Nattalv", Gnome = "Gnom", Orc = "Orch",
-	Scourge = "Odöd", Tauren = "Tauren", Troll = "Troll",
+	Human = "Ihminen", Dwarf = "Kääpiö", NightElf = "Yöhaltia", Gnome = "Menninkäinen", Orc = "Örkki",
+	Scourge = "Epäkuollut", Tauren = "Tauren", Troll = "Peikko",
 }
 -- Tooltips.lua byter ras och klass på spelarraden ("Level 38 Human Warrior (Player)").
 WPS.CLASS_SV, WPS.RACE_SV = CLASS_SV, RACE_SV
@@ -193,7 +188,7 @@ function WPS.Expand(s)
 
 	s = s:gsub("%$[Nn]", function() return name end)
 	s = s:gsub("%$C", function() return class end)
-	s = s:gsub("%$c", function() return class:lower() end)
+	s = s:gsub("%$c", function() return class == "Šamaani" and "šamaani" or class:lower() end)
 	s = s:gsub("%$R", function() return race end)
 	s = s:gsub("%$r", function() return race:lower() end)
 	s = s:gsub("%$[Bb]", "\n")
@@ -207,13 +202,13 @@ end
 
 function WPS.Toggle()
 	WPS.showOriginal = not WPS.showOriginal
-	WPS.Print(WPS.showOriginal and "visar |cffffff00engelsk originaltext|r. Öppna om fönster och håll muspekaren över saker igen."
-		or "visar |cff00ff00svenska|r igen.")
+	WPS.Print(WPS.showOriginal and "Englanti käytössä. Avaa näkymät uudelleen päivittääksesi tekstit."
+		or "Suomi käytössä.")
 end
 
-function WPS_ToggleOriginal()
+function WIS_ToggleOriginal()
 	WPS.Toggle()
 end
 
-BINDING_HEADER_WPS = "Wow på Svenska"
-BINDING_NAME_WPS_TOGGLE = "Växla mellan svenska och engelska"
+BINDING_HEADER_WIS = "WoW ikuisesti suomeksi"
+BINDING_NAME_WIS_TOGGLE = "Vaihda suomen ja englannin välillä"

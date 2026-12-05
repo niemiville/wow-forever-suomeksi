@@ -77,14 +77,14 @@ end
 -- Spelets färdiga värden är på engelska: "30 sec", "1.5 min", "36 to 47". Enheterna och
 -- decimaltecknet görs svenska innan värdet sätts in i den svenska mallen.
 local UNITS = {
-	sec = "sek", secs = "sek", second = "sekund", seconds = "sekunder",
-	min = "min", mins = "min", minute = "minut", minutes = "minuter",
-	hr = "tim", hrs = "tim", hour = "timme", hours = "timmar",
-	day = "dag", days = "dagar", yd = "m", yds = "m", yard = "meter", yards = "meter",
+	sec = "s", secs = "s", second = "s", seconds = "s",
+	min = "min", mins = "min", minute = "min", minutes = "min",
+	hr = "h", hrs = "h", hour = "h", hours = "h",
+	day = "vrk", days = "vrk", yd = "jaardia", yds = "jaardia", yard = "jaardia", yards = "jaardia",
 }
 
 local function LocalizeValue(v)
-	v = v:gsub("(%d) to (%d)", "%1 till %2")
+	v = v:gsub("(%d) to (%d)", "%1–%2")
 	v = v:gsub("(%d)%.(%d)", "%1,%2")
 	v = v:gsub("(%d) (%a+)", function(d, w)
 		local sv = UNITS[w:lower()]

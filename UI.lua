@@ -95,14 +95,23 @@ local function TranslatePlain(text, depth)
 		sv = QText(title)
 		if sv then return prefix .. sv end
 	end
+	if WPS.On("quest") then
+		sv = WPS.QuestObjectiveText(text)
+		if sv then return sv end
+	end
+	-- The world map can show a combined header, e.g. "Kalimdor - Thunder Bluff".
+	if WPS.On("zone") then
+		local left, separator, right = text:match("^(.+)( %- )(.+)$")
+		local zones = WPS.L.zone
+		if left and (zones[left] or zones[right]) then
+			return (zones[left] or left) .. separator .. (zones[right] or right)
+		end
+	end
 	-- Målrad och yrkesrad med räknare: "0/10 Razormaw Incisor", "Leatherworking 102/150".
 	local count, rest = text:match("^(%d+/%d+) (.+)$")
 	if count then
 		local line = QText("#/# " .. rest)
 		if line then return (line:gsub("#/#", count, 1)) end
-		local who = rest:match("^(.+) slain$")
-		local whoSv = who and WPS.On("quest") and WPS.Name(who)
-		if whoSv then return count .. " " .. whoSv .. " dödade" end
 		sv = Name(rest)
 		if sv then return count .. " " .. sv end
 	end
@@ -197,6 +206,7 @@ end
 local function AfterSetText(fs)
 	if busy or not WPS.On("ui") then return end
 	local parent = fs.GetParent and fs:GetParent()
+	if parent and InCombatLockdown() and parent.IsProtected and parent:IsProtected() then return end
 	if Handled(parent) or AltOriginal(parent) then return end
 	busy = true
 	pcall(Apply, fs)
@@ -230,7 +240,8 @@ local function HookButton(frame)
 end
 
 local function Walk(frame, depth)
-	if (frame.IsForbidden and frame:IsForbidden()) or not frame:IsVisible() then return end
+	if (frame.IsForbidden and frame:IsForbidden()) or not frame:IsVisible()
+		or (InCombatLockdown() and frame.IsProtected and frame:IsProtected()) then return end
 	HookButton(frame)
 	for _, r in ipairs({ frame:GetRegions() }) do
 		if r:GetObjectType() == "FontString" and r:IsVisible() then
@@ -258,7 +269,8 @@ end
 -- Gås igenom medan de är öppna.
 local PANELS = {
 	"CharacterFrame", "SettingsPanel", "GameMenuFrame", "PlayerSpellsFrame", "ProfessionsFrame",
-	"WorldMapFrame", "MailFrame", "MerchantFrame", "LootFrame", "TaxiFrame", "FriendsFrame",
+	"WorldMapFrame", "QuestFrame", "QuestLogFrame", "SpellBookFrame", "PlayerTalentFrame",
+	"DropDownList1", "DropDownList2", "MailFrame", "MerchantFrame", "LootFrame", "TaxiFrame", "FriendsFrame",
 	"StaticPopup1", "StaticPopup2", "StaticPopup3", "ContainerFrame1", "ContainerFrameCombinedBags",
 	"ClassTrainerFrame", "AuctionHouseFrame", "InspectFrame", "DressUpFrame", "PVEFrame", "LFGParentFrame",
 	"CommunitiesFrame", "TradeFrame", "BankFrame", "GroupLootFrame1", "GroupLootFrame2", "GroupLootFrame3",
@@ -269,6 +281,7 @@ local PANELS = {
 local STATIC = {
 	"ObjectiveTrackerFrame.Header", "QuestObjectiveTracker.Header", "CompactPartyFrameTitle",
 	"CompactRaidFrameManager", "ChatFrame1Tab", "ChatFrame2Tab", "ChatFrame3Tab",
+	"MicroMenuContainer", "MainMenuBarPerformanceBarFrame", "MinimapCluster.Tracking",
 }
 local INTERVAL = 0.2
 
@@ -404,14 +417,14 @@ local function DumpStop()
 	if WPS.db and WPS.db.uiDump then
 		for _ in pairs(WPS.db.uiDump) do total = total + 1 end
 	end
-	WPS.Print(("dump: klar — %d texter total. /reload eller logga ut för att spara, skicka sedan wow_pa_svenska.lua (WTF/Account/<konto>/SavedVariables)."):format(total))
+	WPS.Print(("Tekstejä kerätty: %d. Tallenna komennolla /reload tai kirjautumalla ulos."):format(total))
 end
 
 function WPS.UIDump(arg)
 	if not WPS.db then return end
 	if arg == "stop" or arg == "0" then DumpStop() return end
 	if not WPS.On("ui") then
-		WPS.Print("dump: rutan \"Fönster och knappar\" är av — kryssa i den först.")
+		WPS.Print("Ota asetus Ikkunat ja painikkeet käyttöön ennen tekstien keräämistä.")
 		return
 	end
 	local seconds = tonumber(arg) or 60
@@ -419,16 +432,16 @@ function WPS.UIDump(arg)
 	dumpSession = dumpSession + 1
 	local session = dumpSession
 	local added, total = DumpPass()
-	WPS.Print(("dump: %d nya texter direkt (%d su). Samplar %d sekunder — klicka/skrolla igenom listorna; sluta tidigt med /wps dump stop."):format(added, total, seconds))
+	WPS.Print(("Kerättiin %d uutta tekstiä (yhteensä %d). Kerääminen jatkuu %d sekuntia. Lopeta komennolla /wis dump stop."):format(added, total, seconds))
 	dumpTicker = C_Timer.NewTicker(0.5, function()
 		if session ~= dumpSession then return end
 		local a, t = DumpPass()
 		if t >= 5000 then
 			DumpStop()
-			WPS.Print("dump: uppnått maxantalet (5000) — stoppar.")
+			WPS.Print("Tekstien kerääminen pysähtyi 5 000 riviin.")
 			return
 		end
-		if a > 0 then WPS.Print(("dump: %d nya (su %d)"):format(a, t)) end
+		if a > 0 then WPS.Print(("Kerätty %d uutta tekstiä (yhteensä %d)."):format(a, t)) end
 	end, math.max(1, math.floor(seconds / 0.5)))
 	C_Timer.After(seconds + 0.2, function()
 		if session ~= dumpSession then return end

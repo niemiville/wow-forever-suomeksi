@@ -24,7 +24,7 @@ local function FindLine(tooltip, matches)
 			local candidates = {
 				{ plain, "", "" },
 				{ plain:match('^"(.*)"$'), '"', '"' },
-				{ plain:match("^Use: (.*)$"), "Använd: ", "" },
+				{ plain:match("^Use: (.*)$"), "Käyttö: ", "" },
 			}
 			for _, c in ipairs(candidates) do
 				if c[1] and matches(c[1]) then return fs, c[2], c[3] end
@@ -238,9 +238,9 @@ local function TranslatePlayerLine(tooltip, guid)
 		local fs = _G[name .. "TextLeft" .. i]
 		local text = fs and fs:GetText()
 		local usable = type(text) == "string" and not isSecret(text)
-		if usable and (text:find("^Level ") or text:find("^Nivå "))
+		if usable and (text:find("^Level ") or text:find("^Taso "))
 			and text:find(raceLocal, 1, true) and text:find(classLocal, 1, true) then
-			local out = text:gsub("^Level ", "Nivå ")
+			local out = text:gsub("^Level ", "Taso ")
 			out = out:gsub(Plain(raceLocal), raceSv, 1)
 			out = out:gsub(Plain(classLocal), classSv, 1)
 			out = out:gsub(" %(Player%)$", " (spelare)")

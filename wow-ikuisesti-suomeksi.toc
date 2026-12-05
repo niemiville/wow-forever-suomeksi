@@ -1,0 +1,25 @@
+## Interface: 16001
+## Title: WoW ikuisesti suomeksi
+## Notes: WoW Foreverin tehtävien, loitsujen, kartan ja käyttöliittymän suomennos. /wis
+## Author: Ville Niemi, Croes
+## Version: 0.1.0
+## X-License: GPL-3.0-or-later
+## SavedVariables: WISDB
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+
+Core.lua
+Template.lua
+Data\fiFI\Quest.lua
+Data\fiFI\Item.lua
+Data\fiFI\Spell.lua
+Data\fiFI\Npc.lua
+Data\fiFI\Zone.lua
+Data\fiFI\Ui.lua
+Data\fiFI\Chat.lua
+Quest.lua
+Tooltips.lua
+Chat.lua
+UI.lua
+Units.lua
+GossipText.lua
+Options.lua

@@ -158,7 +158,11 @@ class RoundTripTest(unittest.TestCase):
             return ("n", str(x)) if isinstance(x, int) else ("s", esc(x))
 
         rows = []
-        for path in (ROOT / "Data").glob("*.lua"):
+        toc = (ROOT / "wow-ikuisesti-suomeksi.toc").read_text(encoding="utf-8")
+        for line in toc.splitlines():
+            if not line.startswith("Data\\") or not line.endswith(".lua"):
+                continue
+            path = ROOT / line.replace("\\", "/")
             for name, t in dl.DataFile.read(path).tables.items():
                 for key, v in t.items():
                     kt, ks = ("n", str(key)) if isinstance(key, int) else ("s", esc(key))

@@ -43,7 +43,7 @@ local function UpdateBar(bar)
 		name, text, _, _, _, _, _, spellID = UnitChannelInfo(unit)
 	end
 	if not name or isSecret(name) or isSecret(spellID) then return end
-	local sv = CastName(spellID)
+	local sv = CastName(spellID) or (WPS.L.names_spell and WPS.L.names_spell[name])
 	local shown = fs:GetText()
 	if sv and (shown == name or shown == text) then fs:SetText(sv) end
 	if unit == "player" or unit == "pet" then
@@ -51,12 +51,23 @@ local function UpdateBar(bar)
 	end
 end
 
-local hookedBars = {}
+local hookedBars, hookedCastText = {}, {}
 local function HookBar(bar, label)
 	if not bar or hookedBars[bar] or not bar.HookScript then return false end
 	hookedBars[bar] = true
 	bar:HookScript("OnEvent", function(self) pcall(UpdateBar, self) end)
 	bar:HookScript("OnShow", function(self) pcall(UpdateBar, self) end)
+	local fs = label and BarText(bar)
+	if fs and not hookedCastText[fs] then
+		hookedCastText[fs] = true
+		pcall(hooksecurefunc, fs, "SetText", function(self, original)
+			if not WPS.On("ui") or isSecret(original) then return end
+			if original == "Interrupted" or original == "Failed" then
+				local translated = WPS.L.ui[original]
+				if translated and translated ~= original then self:SetText(translated) end
+			end
+		end)
+	end
 	if label then WPS.hooks["Castbar: " .. label] = true end
 	return true
 end
@@ -95,9 +106,10 @@ end
 -- Zonnamn (stor text vid områdesbyte, minikartan)
 ---------------------------------------------------------------------------
 
-local busy = {}
+local busy, hookedZones = {}, {}
 local function HookZoneString(fs, label)
-	if not (fs and fs.SetText) then return false end
+	if not (fs and fs.SetText) or hookedZones[fs] then return false end
+	hookedZones[fs] = true
 	hooksecurefunc(fs, "SetText", function(self, text)
 		if busy[self] or not WPS.On("zone") or type(text) ~= "string" or isSecret(text) then return end
 		local sv = WPS.L.zone and WPS.L.zone[text] or WPS.Name(text)
@@ -117,14 +129,26 @@ end
 ---------------------------------------------------------------------------
 
 WPS.OnLogin(function()
-	HookBar(PlayerCastingBarFrame or CastingBarFrame, "spelare")
-	HookBar(TargetFrameSpellBar, "mål")
+	HookBar(PlayerCastingBarFrame, "pelaaja")
+	HookBar(CastingBarFrame, "perinteinen")
+	HookBar(TargetFrameSpellBar, "kohde")
 	HookBar(FocusFrameSpellBar)
 	HookBar(PetCastingBarFrame)
 
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("PLAYER_TARGET_CHANGED")
 	events:RegisterEvent("UNIT_NAME_UPDATE")
+	-- Run after the current event has reached the stock cast bar.
+	local playerCast = CreateFrame("Frame")
+	for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_EMPOWER_START" }) do
+		pcall(playerCast.RegisterUnitEvent, playerCast, event, "player")
+	end
+	playerCast:SetScript("OnEvent", function()
+		C_Timer.After(0, function()
+			if PlayerCastingBarFrame then pcall(UpdateBar, PlayerCastingBarFrame) end
+			if CastingBarFrame and CastingBarFrame ~= PlayerCastingBarFrame then pcall(UpdateBar, CastingBarFrame) end
+		end)
+	end)
 	pcall(events.RegisterEvent, events, "PLAYER_FOCUS_CHANGED")
 	pcall(events.RegisterEvent, events, "NAME_PLATE_UNIT_ADDED")
 	events:SetScript("OnEvent", function(_, event, unit)
@@ -147,7 +171,8 @@ WPS.OnLogin(function()
 		hooksecurefunc("UnitFrame_Update", function(frame) pcall(UpdateUnitName, frame) end)
 	end
 
-	HookZoneString(ZoneTextString, "stor text")
-	HookZoneString(SubZoneTextString, "underzon")
-	HookZoneString(MinimapZoneText or (MinimapCluster and MinimapCluster.ZoneTextButton and MinimapCluster.ZoneTextButton.Text), "minikarta")
+	HookZoneString(ZoneTextString, "alue")
+	HookZoneString(SubZoneTextString, "osa-alue")
+	HookZoneString(MinimapZoneText, "minikartta")
+	HookZoneString(MinimapCluster and MinimapCluster.ZoneTextButton and MinimapCluster.ZoneTextButton.Text, "minikartan painike")
 end)

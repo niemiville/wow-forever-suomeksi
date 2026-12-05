@@ -4,9 +4,10 @@
 
 local _, WPS = ...
 local L = WPS.L.quest
+local isSecret = issecretvalue or function() return false end
 
 local function Get(id)
-	if type(id) ~= "number" or id <= 0 then return nil end
+	if isSecret(id) or type(id) ~= "number" or id <= 0 then return nil end
 	return L[id]
 end
 
@@ -60,13 +61,41 @@ end
 
 -- Målrad: "#/# Murlocfena" + engelsk rad "3/10 Murloc Fin" -> "3/10 Murlocfena".
 local function ObjectiveLine(q, index, english)
+	if isSecret(english) or type(english) ~= "string" then return nil end
 	local tl = q.l and q.l[index]
-	if not tl or type(english) ~= "string" then return nil end
+	if not tl then return WPS.QuestObjectiveText(english) end
 	local a, b = english:match("(%d+)%s*/%s*(%d+)")
 	local hasProgress = tl:find("#/#", 1, true) ~= nil
 	if (a ~= nil) ~= hasProgress then return nil end
 	if a then tl = tl:gsub("#/#", a .. "/" .. b) end
 	return tl
+end
+
+-- Match the live label, rather than assuming tracker line order or replacing the count.
+function WPS.QuestObjectiveText(text)
+	local translated = WPS.L.qtext[text]
+	if translated then return translated end
+	local prefix, name, suffix = text:match("^(%s*%-?%s*%d+%s*/%s*%d+%s+)(.-)(%s*)$")
+	if prefix then
+		local label = WPS.L.names_item and WPS.L.names_item[name]
+		if label then return prefix .. label .. suffix end
+		local creature = name:match("^(.+) slain$")
+		local creatures = WPS.L.objectiveKills
+		if creature and creatures and creatures[creature] then return prefix .. creatures[creature] .. suffix end
+	end
+	local label, progress = text:match("^(.-)(: %d+%s*/%s*%d+)$")
+	local item = label and WPS.L.names_item and WPS.L.names_item[label]
+	if item then return item .. progress end
+end
+
+local function QuestHeader(fs, quest)
+	if not (fs and fs.GetText and quest.t) then return end
+	local original = fs:GetText()
+	if isSecret(original) or type(original) ~= "string" or original == "" then return end
+	local color, title, reset = original:match("^(|c%x%x%x%x%x%x%x%x)(.-)(|r)$")
+	local prefix = (title or original):match("^(%[[^%]]+%]%s*)") or ""
+	local translated = (color or "") .. prefix .. quest.t .. (reset or "")
+	if original ~= translated then fs:SetText(translated) end
 end
 
 ---------------------------------------------------------------------------
@@ -95,11 +124,11 @@ local function ApplyQuestInfo()
 	end
 	SetText(QuestInfoRewardText, q.c)
 
-	if q.l and QuestInfoFrame and QuestInfoFrame.questLog and C_QuestLog.GetQuestObjectives then
-		local objectives = C_QuestLog.GetQuestObjectives(CurrentQuestID())
+	if QuestInfoFrame and QuestInfoFrame.questLog and C_QuestLog.GetQuestObjectives then
+		local objectives = C_QuestLog.GetQuestObjectives(id)
 		for i = 1, #(objectives or {}) do
 			local fs = _G["QuestInfoObjective" .. i]
-			local text = fs and fs:IsShown() and ObjectiveLine(q, i, objectives[i].text)
+			local text = fs and fs:IsShown() and ObjectiveLine(q, i, fs:GetText())
 			if text then fs:SetText(text) end
 		end
 	end
@@ -129,11 +158,7 @@ local function TranslateLogButton(button)
 	end
 	local q = Get(id)
 	local fs = button.Text or button.text
-	if not (q and q.t and fs and fs.GetText) then return end
-	local current = fs:GetText()
-	if not current then return end
-	local prefix = current:match("^(%[%d+[%+%-]?%a*%]%s*)") or "" -- "[12] " framför titeln
-	fs:SetText(prefix .. q.t)
+	if q then QuestHeader(fs, q) end
 end
 
 local function FindLogBox()
@@ -175,16 +200,19 @@ end
 ---------------------------------------------------------------------------
 
 local function TranslateBlock(block)
+	if not WPS.On("quest") or not block or (block.IsForbidden and block:IsForbidden())
+		or (InCombatLockdown() and block.IsProtected and block:IsProtected()) then return end
 	local q = Get(block.id or block.questID)
 	if not q then return end
 	local header = block.HeaderText or block.headerText
-	if q.t and header and header.SetText then header:SetText(q.t) end
+	QuestHeader(header, q)
 
 	local lines = block.usedLines or block.lines
-	if q.l and lines then
+	if lines then
 		for key, line in pairs(lines) do
 			local fs = type(line) == "table" and (line.Text or line.text)
-			if type(key) == "number" and fs and fs.GetText then
+			if type(key) == "number" and fs and fs.GetText and line.used ~= false
+				and not (line.IsForbidden and line:IsForbidden()) then
 				local text = ObjectiveLine(q, key, fs:GetText())
 				if text then fs:SetText(text) end
 			end
@@ -197,8 +225,14 @@ local function ApplyTracker()
 	local module = QuestObjectiveTracker
 	if not (module and module.usedBlocks) then return end
 	for _, blocks in pairs(module.usedBlocks) do
-		for _, block in pairs(blocks) do
-			TranslateBlock(block)
+		if type(blocks) == "table" then
+			if blocks.id or blocks.questID then
+				pcall(TranslateBlock, blocks)
+			else
+				for _, block in pairs(blocks) do
+					if type(block) == "table" then pcall(TranslateBlock, block) end
+				end
+			end
 		end
 	end
 end
@@ -257,6 +291,8 @@ WPS.OnLogin(function()
 	end
 
 	if QuestObjectiveTracker then
+		Hook("QuestObjectiveTracker:DoQuestObjectives", QuestObjectiveTracker, "DoQuestObjectives",
+			function(_, block) pcall(TranslateBlock, block) end)
 		Hook("QuestObjectiveTracker:Update", QuestObjectiveTracker, "Update", ApplyTracker)
 		Hook("QuestObjectiveTracker:UpdateSingle", QuestObjectiveTracker, "UpdateSingle", ApplyTracker)
 		Hook("QuestObjectiveTracker:EndLayout", QuestObjectiveTracker, "EndLayout", ApplyTracker)

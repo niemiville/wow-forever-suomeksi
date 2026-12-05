@@ -1,8 +1,13 @@
 # Ändringslogg
 
-Varje version har en sektion `## <version>` som matchar `## Version:` i `wow_pa_svenska.toc`.
+Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-ikuisesti-suomeksi.toc`.
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
+
+## 0.1.0
+
+- Mulgoren ja taurendruidin ensimmäinen suomennoserä.
+- Suomenkielinen tehtäväseuranta, kartan tekstikentät, alueotsikot, loitsupalkki ja asetukset.
 
 ## 1.5.0
 

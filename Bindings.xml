@@ -1,5 +1,5 @@
 <Bindings>
-	<Binding name="WPS_TOGGLE" header="WPS" category="ADDONS">
-		WPS_ToggleOriginal()
+	<Binding name="WIS_TOGGLE" header="WIS" category="ADDONS">
+		WIS_ToggleOriginal()
 	</Binding>
 </Bindings>

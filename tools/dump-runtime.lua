@@ -55,7 +55,8 @@ local WPS = { L = initFn() }
 
 -- Datafiler i .toc-ordning
 local files = {}
-local toc = readfile(root .. "/wow_pa_svenska.toc")
+local addon = "wow-ikuisesti-suomeksi"
+local toc = readfile(root .. "/" .. addon .. ".toc")
 for line in toc:gmatch("[^\n]+") do
 	line = line:gsub("\r$", ""):gsub("^%s+", ""):gsub("%s+$", "")
 	if line ~= "" and line:sub(1, 1) ~= "#" and line:match("^Data\\.+%.lua$") then
@@ -67,7 +68,7 @@ if #files == 0 then fail("inga Data\\*.lua-rader i .toc") end
 for _, rel in ipairs(files) do
 	local chunk, err = loadfile(root .. "/" .. rel)
 	if not chunk then fail("syntaxfel i " .. rel .. ": " .. tostring(err)) end
-	local ok, runErr = pcall(chunk, "wow_pa_svenska", WPS)
+	local ok, runErr = pcall(chunk, addon, WPS)
 	if not ok then fail("fel vid körning av " .. rel .. ": " .. tostring(runErr)) end
 end
 
