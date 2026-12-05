@@ -75,13 +75,18 @@ end
 function WPS.QuestObjectiveText(text)
 	local translated = WPS.L.qtext[text]
 	if translated then return translated end
-	local prefix, name, suffix = text:match("^(%s*%-?%s*%d+%s*/%s*%d+%s+)(.-)(%s*)$")
+	local prefix, progress, gap, name, suffix =
+		text:match("^(%s*%-?%s*)(%d+%s*/%s*%d+)(%s+)(.-)(%s*)$")
 	if prefix then
+		local line = WPS.L.qtext["#/# " .. name]
+		if line then return prefix .. line:gsub("#/#", progress, 1) .. suffix end
 		local label = WPS.L.names_item and WPS.L.names_item[name]
-		if label then return prefix .. label .. suffix end
+		if label then return prefix .. progress .. gap .. label .. suffix end
 		local creature = name:match("^(.+) slain$")
 		local creatures = WPS.L.objectiveKills
-		if creature and creatures and creatures[creature] then return prefix .. creatures[creature] .. suffix end
+		if creature and creatures and creatures[creature] then
+			return prefix .. progress .. gap .. creatures[creature] .. suffix
+		end
 	end
 	local label, progress = text:match("^(.-)(: %d+%s*/%s*%d+)$")
 	local item = label and WPS.L.names_item and WPS.L.names_item[label]

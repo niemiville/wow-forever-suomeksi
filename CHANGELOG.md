@@ -4,6 +4,12 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.2.0
+
+- Loitsukirjan, toimintopalkin vihjeiden ja Esc-valikon tekstien suomennoksia.
+- Risteyksen aloitustehtäviä, Karujen maiden keidasketju ja taurenidruidin myrkynparannusketju.
+- Druidin tasojen 14–18 loitsuja sekä reitin paikannimiä, pelihahmoja ja tehtäväesineitä.
+
 ## 0.1.0
 
 - Mulgoren ja taurendruidin ensimmäinen suomennoserä.
