@@ -1005,6 +1005,19 @@ WPS.L.ui = {
 ["You are too far away."]="Olet liian kaukana.",
 ["Can't do that while moving."]="Sitä ei voi tehdä liikkeessä.",
 ["Out of range."]="Kantaman ulkopuolella.",
+
+-- Alkupelin ruokien, juomien ja juomavalmisteiden käyttötekstit.
+["Restores %s health over %s. Must remain seated while eating."]="Palauttaa %s terveyspistettä ajassa %s. Pysy istumassa syömisen ajan.",
+["Restores %s health over %s.  Must remain seated while eating."]="Palauttaa %s terveyspistettä ajassa %s. Pysy istumassa syömisen ajan.",
+["Restores %s mana over %s. Must remain seated while drinking."]="Palauttaa %s manapistettä ajassa %s. Pysy istumassa juomisen ajan.",
+["Restores %s mana over %s.  Must remain seated while drinking."]="Palauttaa %s manapistettä ajassa %s. Pysy istumassa juomisen ajan.",
+["Restores %s health."]="Palauttaa %s terveyspistettä.",
+["Restores %s mana."]="Palauttaa %s manapistettä.",
+["Restores %s to %s health."]="Palauttaa %s–%s terveyspistettä.",
+["Restores %s to %s mana."]="Palauttaa %s–%s manapistettä.",
+["Must remain seated while eating."]="Pysy istumassa syömisen ajan.",
+["Must remain seated while drinking."]="Pysy istumassa juomisen ajan.",
+["Use: %s"]="Käyttö: %s",
 }
 WPS.L.ui_tooltip = {
 ["Back"]="Selkä", -- wps:skillnad Varustepaikka. Painike on Takaisin.
