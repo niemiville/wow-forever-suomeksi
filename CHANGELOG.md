@@ -4,6 +4,11 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.6
+
+- 257 alkupelin esineen nimeä, erityisesti kauppiaiden varusteita, laukkuja ja käsityötuotteita.
+- Mulgoren ja Karujen maiden olentoja, kauppiastitteleitä sekä kouluttajien vuoropuheluita.
+
 ## 0.4.5
 
 - Narachen leirin tehtävänantajien ja kouluttajien vuoropuheluita.
