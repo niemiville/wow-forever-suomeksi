@@ -4,6 +4,10 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.19
+
+- Suomennettu 1 000 uutta tehtäväkuvausta lähdeluettelon järjestyksessä.
+
 ## 0.4.18
 
 - Taurendruidin kykyjen ja lahjakkuuksien nimet, kuvaukset ja vaikutustekstit on täydennetty tasolle 60. Mukana ovat loitsujen eri tasot ja eläinmuotojen kyvyt.
