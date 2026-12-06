@@ -4,6 +4,12 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.8
+
+- 142 esineen nimeä Ukkosjyrkänteellä ja Karuilla mailla. Mukana on vaatteita, rengashaarniskoja ja ammattitarvikkeita.
+- Yhdeksän Karujen maiden tehtävää, mukaan lukien lentotehtäväketjut Ukkosjyrkänteelle ja Orgrimmariin.
+- 33 olennon ja pelihahmon nimeä sekä kolme nimikettä.
+
 ## 0.4.7
 
 - Ruotsalaisen pohjan loput järjestelmäviestit suomeksi, mukaan lukien ryhmä-, saalis-, huutokauppa- ja maineviestit.
