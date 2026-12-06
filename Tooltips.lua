@@ -93,7 +93,7 @@ end
 -- Tooltips vars rader den här filen har översatt. UI.lua hoppar över dem; töms när tooltipen töms.
 WPS.tooltipHandled = setmetatable({}, { __mode = "k" })
 
-local function TranslateDataLines(tooltip, data, itemTooltip)
+local function TranslateDataLines(tooltip, data, context)
 	WPS.tooltipHandled[tooltip] = true
 	local translate = WPS.UITranslateTooltip or WPS.UITranslate
 	local lines = data and data.lines
@@ -104,6 +104,10 @@ local function TranslateDataLines(tooltip, data, itemTooltip)
 			local text = line[field]
 			if type(text) == "string" and text ~= "" and not isSecret(text) then
 				own[ResolvePlural(text)] = true
+				if context == "npc" then
+					local title = text:match("^<(.+)>$")
+					if title then own[title] = true end
+				end
 			end
 		end
 	end
@@ -113,8 +117,9 @@ local function TranslateDataLines(tooltip, data, itemTooltip)
 		for _, side in ipairs(i == 1 and { "Right" } or { "Left", "Right" }) do
 			local fs = _G[name .. "Text" .. side .. i]
 			local text = fs and fs:GetText()
-			if text and not isSecret(text) and own[text] then
-				local sv = translate(text, itemTooltip)
+			local title = context == "npc" and type(text) == "string" and not isSecret(text) and text:match("^<(.+)>$")
+			if text and not isSecret(text) and (own[text] or (title and own[title])) then
+				local sv = translate(text, context)
 				if sv and sv ~= text then fs:SetText(sv) end
 			end
 		end
@@ -131,7 +136,7 @@ local function OnItem(tooltip, data)
 	local name = tooltip.GetName and tooltip:GetName()
 	local line1 = name and _G[name .. "TextLeft1"]
 	if not line1 then return "skip:no-line1" end
-	pcall(TranslateDataLines, tooltip, data, true)
+	pcall(TranslateDataLines, tooltip, data, "item")
 	local t = WPS.L.item[data.id]
 	if not t then
 		-- Föremål utan egen post i Item.lua: använd namnuppslaget direkt, av samma skäl som ovan.
@@ -269,7 +274,7 @@ local function OnUnit(tooltip, data)
 	-- (Player)), Skinnable, uppdrag och målrader (5/8 Dragonmaw War Banner). Bara Blizzards egna rader
 	-- (data.lines): andra addons rader, t.ex. Questies, lämnas på engelska. Samma uppslag som
 	-- gränssnittet (UI.lua).
-	pcall(TranslateDataLines, tooltip, data)
+	pcall(TranslateDataLines, tooltip, data, "npc")
 	tooltip:Show()
 end
 

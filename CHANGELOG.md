@@ -4,6 +4,11 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.3
+
+- Pelihahmojen ammatti- ja kauppiastitteleitä suomeksi.
+- Maaäidin riittien ja muiden tehtävien tavoitetekstit myös luettelomerkkien ja katkaisun yhteydessä.
+
 ## 0.4.2
 
 - Rengashaarniskan, nahan ja kankaan nimitykset varusteiden työkaluvihjeissä.

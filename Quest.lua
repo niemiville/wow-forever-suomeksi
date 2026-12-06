@@ -60,10 +60,24 @@ local function ExpandObjectives(text, id, english)
 end
 
 -- Målrad: "#/# Murlocfena" + engelsk rad "3/10 Murloc Fin" -> "3/10 Murlocfena".
-local function ObjectiveLine(q, index, english)
+local function ObjectiveLine(q, index, english, id)
 	if isSecret(english) or type(english) ~= "string" then return nil end
 	local tl = q.l and q.l[index]
-	if not tl then return WPS.QuestObjectiveText(english) end
+	if not tl then
+		local translated = WPS.QuestObjectiveText(english)
+		if translated then return translated end
+		local prefix, visible = english:match("^(%s*%-?%s*)(.-)%.%.%.%s*$")
+		if not prefix then prefix, visible = english:match("^(%s*%-?%s*)(.-)…%s*$") end
+		if not visible or visible == "" or not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return end
+		for _, objective in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
+			local full = objective.text
+			if type(full) == "string" and not isSecret(full) and full:sub(1, #visible) == visible then
+				translated = WPS.QuestObjectiveText(full)
+				if translated then return prefix .. translated end
+			end
+		end
+		return nil
+	end
 	local a, b = english:match("(%d+)%s*/%s*(%d+)")
 	local hasProgress = tl:find("#/#", 1, true) ~= nil
 	if (a ~= nil) ~= hasProgress then return nil end
@@ -91,6 +105,11 @@ function WPS.QuestObjectiveText(text)
 	local label, progress = text:match("^(.-)(: %d+%s*/%s*%d+)$")
 	local item = label and WPS.L.names_item and WPS.L.names_item[label]
 	if item then return item .. progress end
+	local marker, body, tail = text:match("^(%s*•%s*)(.-)(%s*)$")
+	if not marker then marker, body, tail = text:match("^(%s*%-?%s*)(.-)(%s*)$") end
+	local clean = body:gsub("\194\160", " "):gsub("%s+", " ")
+	translated = WPS.L.qtext[clean] or WPS.L.qtext[clean .. "."]
+	if translated then return marker .. translated .. tail end
 end
 
 local function QuestHeader(fs, quest)
@@ -133,7 +152,7 @@ local function ApplyQuestInfo()
 		local objectives = C_QuestLog.GetQuestObjectives(id)
 		for i = 1, #(objectives or {}) do
 			local fs = _G["QuestInfoObjective" .. i]
-			local text = fs and fs:IsShown() and ObjectiveLine(q, i, fs:GetText())
+			local text = fs and fs:IsShown() and ObjectiveLine(q, i, fs:GetText(), id)
 			if text then fs:SetText(text) end
 		end
 	end
@@ -207,7 +226,8 @@ end
 local function TranslateBlock(block)
 	if not WPS.On("quest") or not block or (block.IsForbidden and block:IsForbidden())
 		or (InCombatLockdown() and block.IsProtected and block:IsProtected()) then return end
-	local q = Get(block.id or block.questID)
+	local id = block.id or block.questID
+	local q = Get(id)
 	if not q then return end
 	local header = block.HeaderText or block.headerText
 	QuestHeader(header, q)
@@ -218,7 +238,7 @@ local function TranslateBlock(block)
 			local fs = type(line) == "table" and (line.Text or line.text)
 			if type(key) == "number" and fs and fs.GetText and line.used ~= false
 				and not (line.IsForbidden and line:IsForbidden()) then
-				local text = ObjectiveLine(q, key, fs:GetText())
+				local text = ObjectiveLine(q, key, fs:GetText(), id)
 				if text then fs:SetText(text) end
 			end
 		end

@@ -123,7 +123,8 @@ local function TranslatePlain(text, depth)
 	-- NPC-titel under namnet: "<Innkeeper>".
 	local npcTitle = text:match("^<(.+)>$")
 	if npcTitle then
-		sv = Name(npcTitle)
+		local titles = WPS.On("npc") and WPS.L.npc_titles
+		sv = (titles and titles[npcTitle]) or Name(npcTitle)
 		if sv then return "<" .. sv .. ">" end
 	end
 	for _, f in ipairs(formats) do
@@ -157,9 +158,11 @@ function Translate(text, depth)
 end
 WPS.UITranslate = function(text) return Translate(text, 0) end
 -- I tooltips går WPS.L.ui_tooltip före: "Back" är utrustningsplatsen (Rygg), inte knappen (Tillbaka).
-WPS.UITranslateTooltip = function(text, itemTooltip)
-	local armor = itemTooltip and WPS.L.ui_item_armor
+WPS.UITranslateTooltip = function(text, context)
+	local armor = (context == true or context == "item") and WPS.L.ui_item_armor
 	if armor and armor[text] then return armor[text] end
+	local titles = context == "npc" and WPS.On("npc") and WPS.L.npc_titles
+	if titles and titles[text] then return titles[text] end
 	local tip = WPS.L.ui_tooltip
 	return (tip and tip[text]) or Translate(text, 0)
 end
