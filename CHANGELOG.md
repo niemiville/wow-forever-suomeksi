@@ -4,6 +4,11 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.7
+
+- Ruotsalaisen pohjan loput järjestelmäviestit suomeksi, mukaan lukien ryhmä-, saalis-, huutokauppa- ja maineviestit.
+- Mulgoren alkutasoille 49 esineen nimeä, 20 olennon tai NPC:n nimeä ja kaksi ammattinimikettä.
+
 ## 0.4.6
 
 - 257 alkupelin esineen nimeä, erityisesti kauppiaiden varusteita, laukkuja ja käsityötuotteita.

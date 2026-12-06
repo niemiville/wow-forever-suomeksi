@@ -8,6 +8,14 @@ Kartalla käännetään käyttöliittymän tekstikenttiä. Osa paikannimistä on
 
 Käännöksiä ylläpidetään `Data/fiFI`-kansiossa. Kehittäjä voi laskea kattavuuden paikallista Forever Rosetta Stone -katalogia vasten komennolla `python tools/coverage-fi.py <katalogikansio>`.
 
+Mulgoren tasojen 1–12 kääntämättömät esinenimet voi poimia QuestieDB:n Forever-pelidatasta komennolla:
+
+```text
+python tools/select-region-fi.py --questiedb <QuestieDB:n data/Forever-kansio> --area 215 --min-level 1 --max-level 12 --kind items --output <työkansio>/mulgore-items.tsv
+```
+
+Alue valitaan AreaTable-tunnuksella. Useita vierekkäisiä alueita voi valita toistamalla `--area`. Esineet valitaan alueen sopivan tasoisten olentojen saaliista ja paikallisten kauppiaiden valikoimista. Esineiden käyttövaatimuksen ylärajana käytetään valittua ylintä tasoa. Valitse `--kind npcs` saadaksesi alueella esiintyvien, sopivan tasoisten olentojen ja NPC:iden nimet ja tittelit tai `--kind quests` saadaksesi alueeseen sidotut puuttuvat tehtävät niiden suositustason mukaan. Työlista säilyttää lähdejärjestyksen. Tehtävälista sisältää nimien poiminnan käännöstyön tueksi.
+
 Käyttöliittymätekstit on ryhmitelty `Data/fiFI/Ui.lua`-tiedostossa näkymittäin. Käytä tarkan englanninkielisen sanamuodon tarkistamiseen ruotsalaisen pohjan `Data/Ui.lua`-tiedostoa ja Forever Rosetta Stonen `catalogs/globalstrings`-hakemistoa. Pelissä `/wis dump 30` kerää 30 sekunnin ajan kääntämättömiä tekstejä avoimista ikkunoista ja vihjeistä. Käy haluamasi välilehdet läpi ja tallenna komennolla `/reload`. Tallenne löytyy lisäosan nimisestä tiedostosta pelin `SavedVariables`-kansiossa.
 
 Tekninen pohja on [Croes1:n WoW på Svenska](https://github.com/Croes1/wow-pa-svenska), joka pohjautuu Ninsewin Världen av Krigskraftiin. Mulgoren suomennokset on siirretty [Forever Rosetta Stone -forkin finnish-haarasta](https://github.com/niemiville/forever-rosetta-stone/tree/818159e47d). Alla on alkuperäisen ruotsinkielisen projektin kuvaus.
