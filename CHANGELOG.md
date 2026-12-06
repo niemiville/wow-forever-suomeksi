@@ -4,6 +4,10 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.17
+
+- Täydennetty 20 tehtävän kuvauksia, tavoitteita ja vuoropuheluita erityisesti Kivikynsivuorilla, Karuilla mailla ja Valittavissa luolissa.
+
 ## 0.4.16
 
 - Täydennetty sadan tehtävän kuvauksia, tavoitteita ja vuoropuheluita. Painopisteenä Mulgore, Ukkosjyrkänne, Karut maat ja Kivikynsivuoret.
