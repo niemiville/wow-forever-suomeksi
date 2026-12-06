@@ -1030,7 +1030,7 @@ WPS.L.ui_tooltip = {
 }
 -- Varustetyyppi esineen työkaluvihjeessä.
 WPS.L.ui_item_armor = {
-["Mail"]="Rengashaarniska", -- wps:skillnad Varustetyyppi. Postivalikon Mail on Posti.
+["Mail"]="Haarniska", -- wps:skillnad Varustetyyppi. Postivalikon Mail on Posti.
 ["Cloth"]="Kangas",
 ["Leather"]="Nahka",
 }
