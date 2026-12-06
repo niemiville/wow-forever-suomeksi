@@ -4,6 +4,10 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.15
+
+- Tehtävänimet kattavat kaikki 7 075 paikallisen Forever-katalogin tehtävää. Mukana on 6 926 uutta tehtävätunnusta.
+
 ## 0.4.14
 
 - Tehtävädialogin lopullinen vahvistuspainike on nyt Viimeistele tehtävä.
