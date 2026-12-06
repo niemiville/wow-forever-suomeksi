@@ -4,6 +4,10 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.9
+
+- 1 111 uutta esinekäännöstä. Mukana on Horden alueiden kauppatavaraa, saalista, tehtäväesineitä sekä ammattien reseptejä, kaavoja ja piirustuksia.
+
 ## 0.4.8
 
 - 142 esineen nimeä Ukkosjyrkänteellä ja Karuilla mailla. Mukana on vaatteita, rengashaarniskoja ja ammattitarvikkeita.
