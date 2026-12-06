@@ -319,6 +319,24 @@ local function Lookup(path)
 	return type(t) == "table" and t or nil
 end
 
+local function TranslateReadablePage()
+	local frame = ItemTextFrame
+	if not (WPS.On("item") and frame and frame:IsVisible() and ItemTextGetText) then return end
+	local text = ItemTextGetText()
+	if type(text) ~= "string" or isSecret(text) then return end
+	local source = text:gsub("%$[Bb]", "\n"):gsub("%s+", " "):match("^%s*(.-)%s*$")
+	local translated = WPS.L.book and WPS.L.book[source]
+	local page = frame.PageText or ItemTextPageText
+	if not (translated and page and page.SetText) then return end
+	page:SetText("\n" .. translated .. "\n")
+	local scroll = frame.ScrollFrame or ItemTextScrollFrame
+	if scroll and scroll.UpdateScrollChildRect then scroll:UpdateScrollChildRect() end
+	local title = frame.TitleText or ItemTextTitleText
+	local original = ItemTextGetItem and ItemTextGetItem()
+	local name = original and not isSecret(original) and WPS.Name(original)
+	if title and title.SetText and name then title:SetText(name) end
+end
+
 local hooked, tickers = {}, {}
 
 local function HookPanels()
@@ -540,5 +558,12 @@ WPS.OnLogin(function()
 	-- Blizzard_*-fönster som laddas vid behov (spellboken, yrkena) finns först efter sitt ADDON_LOADED.
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("ADDON_LOADED")
-	f:SetScript("OnEvent", function() HookPanels() end)
+	f:RegisterEvent("ITEM_TEXT_READY")
+	f:SetScript("OnEvent", function(_, event)
+		if event == "ITEM_TEXT_READY" then
+			C_Timer.After(0, TranslateReadablePage)
+		else
+			HookPanels()
+		end
+	end)
 end)

@@ -1172,3 +1172,8 @@ WPS.L.names_item = {
 ["Zergling Leash"]="Zerglingin talutushihna",
 ["Zhevra Hooves"]="Zhevran kavio",
 }
+
+-- Vihreän viestin teksti. WoW Foreverin kirjakatalogin sivu 2458.
+WPS.L.book = {
+["The spirits came to me in my dreams last night. They told me of your coming, and that it would be my task to aid you. We have much to go over in our short time together--discussions about nature, the spirits, the Earthmother, and even the night elves. But I will save the lessons for your arrival, and I will do all that is in my power to ensure that you are ready for the trials ahead. May wisdom guide you. I will be waiting. -Gart Mistrunner, Druid Trainer"]="Henget tulivat luokseni viime yönä unessani. Ne kertoivat tulostasi ja siitä, että tehtäväni olisi auttaa sinua. Meillä on yhteisen lyhyen aikamme aikana paljon käsiteltävää. Puhumme luonnosta, hengistä, Maaäidistä ja jopa yöhaltioista. Säästän kuitenkin opetukset siihen, kun saavut. Teen kaikkeni, jotta olet valmis edessäsi oleviin koetuksiin.\n\nOhjatkoon viisaus askeleitasi. Odotan sinua.\n\n– Gart Mistrunner, druidikouluttaja",
+}

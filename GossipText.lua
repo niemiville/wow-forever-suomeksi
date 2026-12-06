@@ -3,6 +3,7 @@
 -- med spelarens namn ersatt av $N. Bara efterhand-ändring av FontStrings, inga ersatta funktioner.
 
 local _, WPS = ...
+local isSecret = issecretvalue or function() return false end
 
 local function Key(s)
 	local h = 5381
@@ -26,8 +27,13 @@ end
 
 -- Engelsk text som den visas -> svensk text, eller nil.
 local function Lookup(text)
-	if type(text) ~= "string" or text == "" then return end
-	local sv = WPS.L.gossip[Key(Normalize(text))]
+	if type(text) ~= "string" or isSecret(text) or text == "" then return end
+	local source = Normalize(text)
+	local sv = WPS.L.gossip[Key(source)]
+	if not sv then
+		local compact = source:gsub("%s+", " "):match("^%s*(.-)%s*$")
+		if compact ~= source then sv = WPS.L.gossip[Key(compact)] end
+	end
 	return sv and WPS.Expand(sv)
 end
 
