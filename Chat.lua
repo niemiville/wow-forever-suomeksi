@@ -140,8 +140,14 @@ local function BuildRules()
 	for key, sv in pairs(TEMPLATES) do
 		local fmt = _G[key]
 		if type(fmt) == "string" and fmt ~= "" then
-			local pat, order, literal = Compile(fmt)
-			rules[#rules + 1] = { key = key, pat = pat, order = order, literal = literal, sv = sv }
+			-- Chat events contain the selected form of the client's |4one:many; token.
+			local singular = fmt:gsub("|4([^:;]+):[^;]+;", "%1")
+			local plural = fmt:gsub("|4[^:;]+:([^;]+);", "%1")
+			local variants = singular == plural and { singular } or { singular, plural }
+			for _, variant in ipairs(variants) do
+				local pat, order, literal = Compile(variant)
+				rules[#rules + 1] = { key = key, pat = pat, order = order, literal = literal, sv = sv }
+			end
 		end
 	end
 	-- Mest specifika mönstret först, så att t.ex. "%s: %d/%d" inte äter allt.

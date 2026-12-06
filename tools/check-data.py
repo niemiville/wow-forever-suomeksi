@@ -367,7 +367,8 @@ def check_table(path, table, out):
             for src, dst in (("e", "d"), ("ea", "a")):
                 if isinstance(value.get(src), str) and isinstance(value.get(dst), str):
                     check_pair(path, table, node, value[src], value[dst], f"{src}>{dst}", out)
-        elif table.name not in ID_TABLES and table.name != "gossip" and isinstance(key, str) and isinstance(value, str):
+        # Chat keys are client global names. Their source text is available at runtime.
+        elif table.name not in ID_TABLES and table.name not in ("chat", "gossip") and isinstance(key, str) and isinstance(value, str):
             check_pair(path, table, node, key, value, None, out)
             if key.strip() and value.strip():
                 if (key[:1].isspace(), key[-1:].isspace()) != (value[:1].isspace(), value[-1:].isspace()):
