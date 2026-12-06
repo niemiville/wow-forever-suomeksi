@@ -40,6 +40,26 @@ WPS.L.npc_titles = {
 ["Weapon Merchant"]="Asekauppias",
 ["Weaponsmith"]="Aseseppä",
 }
+-- Verified English subtitles for starting-area NPCs, used if tooltip data is unavailable.
+WPS.L.npc_title_source = {
+["3033"]="Druid Trainer",
+["3059"]="Warrior Trainer",
+["3060"]="Druid Trainer",
+["3061"]="Hunter Trainer",
+["3062"]="Shaman Trainer",
+["3063"]="Warrior Trainer",
+["3064"]="Druid Trainer",
+["3065"]="Hunter Trainer",
+["3066"]="Shaman Trainer",
+["3072"]="General Goods",
+["3073"]="Weaponsmith",
+["3074"]="Leather Armor Merchant",
+["3076"]="General Goods",
+["3077"]="Weaponsmith",
+["3079"]="Leather Armor Merchant",
+["3481"]="General Supplies",
+["3482"]="Trade Supplies",
+}
 WPS.L.npc = {
 [2949]="Kalvasharjan nahanparkitsija",
 [2950]="Kalvasharjan nylkijä",

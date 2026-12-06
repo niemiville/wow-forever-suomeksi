@@ -4,6 +4,11 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.4
+
+- Tehtäväseuranta kääntää myös reittipisteinä näytetyt tavoitteet.
+- Tunnistetut NPC-tittelit suomeksi näkyvien ystävällisten nimikilpien yhteydessä.
+
 ## 0.4.3
 
 - Pelihahmojen ammatti- ja kauppiastitteleitä suomeksi.

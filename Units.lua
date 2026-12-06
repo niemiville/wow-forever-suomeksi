@@ -13,12 +13,12 @@ local function CastName(id)
 	return t and (t.c or t.n)
 end
 
-local function NpcName(unit)
+local function NpcID(unit)
 	local guid = UnitGUID(unit)
 	if not guid or isSecret(guid) then return end
 	local unitType, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)")
 	if unitType == "Creature" or unitType == "Vehicle" then
-		return WPS.L.npc[tonumber(id)]
+		return tonumber(id)
 	end
 end
 
@@ -78,6 +78,54 @@ local function HookNamePlateBar(unit)
 	if uf then HookBar(uf.castBar or uf.CastBar) end
 end
 
+-- The original world text is drawn by the game. Lua can add text to an active UI nameplate.
+local plateTitles = {}
+
+local function HidePlateTitle(unit)
+	local label = plateTitles[unit]
+	if label then label:Hide() end
+end
+
+local function UpdatePlateTitle(unit)
+	if type(unit) ~= "string" or isSecret(unit) or not unit:match("^nameplate%d+$") then return end
+	HidePlateTitle(unit)
+	if not (WPS.On("npc") and C_NamePlate and C_NamePlate.GetNamePlateForUnit
+		and UnitIsFriend("player", unit))
+		or UnitIsPlayer(unit) then return end
+	if UnitShouldDisplayName and not UnitShouldDisplayName(unit) then return end
+	local plate = C_NamePlate.GetNamePlateForUnit(unit)
+	if not plate or plate:IsForbidden() or (InCombatLockdown() and plate:IsProtected()) then return end
+
+	local titles = WPS.L.npc_titles
+	local known = WPS.L.npc_title_source
+	local translated = titles and known and titles[known[tostring(NpcID(unit))]]
+	if not translated and C_TooltipInfo and C_TooltipInfo.GetUnit then
+		local ok, tooltip = pcall(C_TooltipInfo.GetUnit, unit)
+		local lines = ok and tooltip and tooltip.lines or {}
+		for index = 2, #lines do
+			local original = lines[index].leftText
+			if type(original) == "string" and not isSecret(original) then
+				local clean = original:match("^<(.*)>$") or original
+				translated = titles and titles[clean]
+				if translated then break end
+			end
+		end
+	end
+	if not translated then return end
+
+	local label = plateTitles[unit]
+	if not label then
+		label = UIParent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		label:SetTextColor(0, 1, 0)
+		label:SetShadowOffset(1, -1)
+		plateTitles[unit] = label
+	end
+	label:ClearAllPoints()
+	label:SetPoint("TOP", plate, "BOTTOM", 0, -2)
+	label:SetText("<" .. translated .. ">")
+	label:Show()
+end
+
 ---------------------------------------------------------------------------
 -- Namn på målram, fokus och namnplattor
 ---------------------------------------------------------------------------
@@ -87,7 +135,7 @@ local function UpdateUnitName(frame)
 	local unit = frame.unit or frame.displayedUnit
 	local fs = frame.name or frame.Name
 	if not (unit and fs and fs.SetText) or isSecret(unit) then return end
-	local sv = NpcName(unit)
+	local sv = WPS.L.npc[NpcID(unit)]
 	if sv then fs:SetText(sv) end
 end
 
@@ -151,13 +199,30 @@ WPS.OnLogin(function()
 	end)
 	pcall(events.RegisterEvent, events, "PLAYER_FOCUS_CHANGED")
 	pcall(events.RegisterEvent, events, "NAME_PLATE_UNIT_ADDED")
+	pcall(events.RegisterEvent, events, "NAME_PLATE_UNIT_REMOVED")
+	local function RefreshPlateTitles()
+		for _, label in pairs(plateTitles) do label:Hide() end
+		if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
+		for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+			if not plate:IsForbidden() then
+				local frame = plate.UnitFrame
+				pcall(UpdatePlateTitle, plate.namePlateUnitToken or (frame and (frame.unit or frame.displayedUnit)))
+			end
+		end
+	end
 	events:SetScript("OnEvent", function(_, event, unit)
 		if event == "NAME_PLATE_UNIT_ADDED" then
 			pcall(HookNamePlateBar, unit)
+			pcall(UpdatePlateTitle, unit)
+		elseif event == "NAME_PLATE_UNIT_REMOVED" then
+			pcall(HidePlateTitle, unit)
 		else
+			if event == "UNIT_NAME_UPDATE" then pcall(UpdatePlateTitle, unit) end
 			C_Timer.After(0, UpdateTargetNames)
 		end
 	end)
+	RefreshPlateTitles()
+	WPS.RefreshPlateTitles = RefreshPlateTitles
 
 	if type(CompactUnitFrame_UpdateName) == "function" then
 		hooksecurefunc("CompactUnitFrame_UpdateName", function(frame)

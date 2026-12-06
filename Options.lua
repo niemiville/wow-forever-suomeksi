@@ -129,6 +129,7 @@ local function SetAll(on)
 	for _, c in ipairs(WPS.CATEGORIES) do
 		if not c.noall then WPS.db[c.key] = on end
 	end
+	if WPS.RefreshPlateTitles then WPS.RefreshPlateTitles() end
 	RefreshPanel()
 end
 
@@ -165,7 +166,10 @@ local function BuildPanel()
 		end
 		local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
 		cb:SetPoint("TOPLEFT", 20, y)
-		cb:SetScript("OnClick", function(self) WPS.db[c.key] = self:GetChecked() and true or false end)
+		cb:SetScript("OnClick", function(self)
+			WPS.db[c.key] = self:GetChecked() and true or false
+			if c.key == "npc" and WPS.RefreshPlateTitles then WPS.RefreshPlateTitles() end
+		end)
 		boxes[c.key] = cb
 		local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 		label:SetPoint("TOPLEFT", cb, "TOPRIGHT", 4, -3)
@@ -283,6 +287,7 @@ SlashCmdList.WIS = function(msg)
 			WPS.db[cmd] = not WPS.db[cmd]
 		end
 		WPS.Print(cmd, WPS.db[cmd] and "|cff00ff00päällä|r" or "|cffff4444pois|r")
+		if cmd == "npc" and WPS.RefreshPlateTitles then WPS.RefreshPlateTitles() end
 		RefreshPanel()
 	else
 		Status()

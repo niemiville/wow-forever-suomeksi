@@ -68,7 +68,15 @@ local function ObjectiveLine(q, index, english, id)
 		if translated then return translated end
 		local prefix, visible = english:match("^(%s*%-?%s*)(.-)%.%.%.%s*$")
 		if not prefix then prefix, visible = english:match("^(%s*%-?%s*)(.-)…%s*$") end
-		if not visible or visible == "" or not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return end
+		if not visible or visible == "" or not C_QuestLog then return end
+		if index == "Waypoint" and C_QuestLog.GetNextWaypointText then
+			local full = C_QuestLog.GetNextWaypointText(id)
+			if type(full) == "string" and not isSecret(full) and full:sub(1, #visible) == visible then
+				translated = WPS.QuestObjectiveText(full)
+				if translated then return prefix .. translated end
+			end
+		end
+		if not C_QuestLog.GetQuestObjectives then return end
 		for _, objective in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
 			local full = objective.text
 			if type(full) == "string" and not isSecret(full) and full:sub(1, #visible) == visible then
@@ -236,7 +244,7 @@ local function TranslateBlock(block)
 	if lines then
 		for key, line in pairs(lines) do
 			local fs = type(line) == "table" and (line.Text or line.text)
-			if type(key) == "number" and fs and fs.GetText and line.used ~= false
+			if fs and fs.GetText and line.used ~= false
 				and not (line.IsForbidden and line:IsForbidden()) then
 				local text = ObjectiveLine(q, key, fs:GetText(), id)
 				if text then fs:SetText(text) end

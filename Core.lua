@@ -202,6 +202,7 @@ end
 
 function WPS.Toggle()
 	WPS.showOriginal = not WPS.showOriginal
+	if WPS.RefreshPlateTitles then WPS.RefreshPlateTitles() end
 	WPS.Print(WPS.showOriginal and "Englanti käytössä. Avaa näkymät uudelleen päivittääksesi tekstit."
 		or "Suomi käytössä.")
 end
