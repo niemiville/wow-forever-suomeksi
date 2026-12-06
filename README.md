@@ -8,6 +8,8 @@ Kartalla käännetään käyttöliittymän tekstikenttiä. Osa paikannimistä on
 
 Käännöksiä ylläpidetään `Data/fiFI`-kansiossa. Kehittäjä voi laskea kattavuuden paikallista Forever Rosetta Stone -katalogia vasten komennolla `python tools/coverage-fi.py <katalogikansio>`.
 
+Käyttöliittymätekstit on ryhmitelty `Data/fiFI/Ui.lua`-tiedostossa näkymittäin. Käytä tarkan englanninkielisen sanamuodon tarkistamiseen ruotsalaisen pohjan `Data/Ui.lua`-tiedostoa ja Forever Rosetta Stonen `catalogs/globalstrings`-hakemistoa. Pelissä `/wis dump 30` kerää 30 sekunnin ajan kääntämättömiä tekstejä avoimista ikkunoista ja vihjeistä. Käy haluamasi välilehdet läpi ja tallenna komennolla `/reload`. Tallenne löytyy lisäosan nimisestä tiedostosta pelin `SavedVariables`-kansiossa.
+
 Tekninen pohja on [Croes1:n WoW på Svenska](https://github.com/Croes1/wow-pa-svenska), joka pohjautuu Ninsewin Världen av Krigskraftiin. Mulgoren suomennokset on siirretty [Forever Rosetta Stone -forkin finnish-haarasta](https://github.com/niemiville/forever-rosetta-stone/tree/818159e47d). Alla on alkuperäisen ruotsinkielisen projektin kuvaus.
 
 ## WoW på Svenska

@@ -149,6 +149,7 @@ function Translate(text, depth)
 	local sv = TranslatePlain(text, depth)
 	if sv then return sv end
 	local pre, inner, post = text:match("^(|c%x%x%x%x%x%x%x%x)(.-)(|r)$")
+	if not inner then pre, inner, post = text:match("^(|cn[%w_]+:)(.-)(|r)$") end
 	if inner then
 		sv = TranslatePlain(inner, depth)
 		if sv then return pre .. sv .. post end
@@ -159,6 +160,19 @@ WPS.UITranslate = function(text) return Translate(text, 0) end
 WPS.UITranslateTooltip = function(text)
 	local tip = WPS.L.ui_tooltip
 	return (tip and tip[text]) or Translate(text, 0)
+end
+
+-- Microbutton titles include the actual binding. Keep its text and color unchanged.
+local function TranslateMicroTitle(text)
+	local label, binding = text:match("^(.-)( %b())$")
+	if not label then
+		label, binding = text:match("^(.-)(%s*|c%x%x%x%x%x%x%x%x%s*%b()|r)$")
+	end
+	if not label then
+		label, binding = text:match("^(.-)(%s*|cn[%w_]+:%s*%b()|r)$")
+	end
+	local translated = WPS.UITranslateTooltip(label or text)
+	if translated then return translated .. (binding or "") end
 end
 
 local function IsTooltip(frame)
@@ -269,13 +283,14 @@ end
 -- Gås igenom medan de är öppna.
 local PANELS = {
 	"CharacterFrame", "SettingsPanel", "GameMenuFrame", "PlayerSpellsFrame", "ProfessionsFrame",
+	"PaperDollFrame", "ReputationFrame", "SkillFrame", "TokenFrame", "HonorFrame", "CharacterStatsFrame",
 	"WorldMapFrame", "QuestFrame", "QuestLogFrame", "SpellBookFrame", "PlayerTalentFrame",
 	"DropDownList1", "DropDownList2", "MailFrame", "MerchantFrame", "LootFrame", "TaxiFrame", "FriendsFrame",
 	"StaticPopup1", "StaticPopup2", "StaticPopup3", "ContainerFrame1", "ContainerFrameCombinedBags",
 	"ClassTrainerFrame", "AuctionHouseFrame", "InspectFrame", "DressUpFrame", "PVEFrame", "LFGParentFrame",
 	"CommunitiesFrame", "TradeFrame", "BankFrame", "GroupLootFrame1", "GroupLootFrame2", "GroupLootFrame3",
 	"GroupLootFrame4", "LootHistoryFrame", "GossipFrame", "PetStableFrame", "TabardFrame", "AddonList",
-	"MacroFrame", "ReadyCheckFrame", "BattlefieldFrame", "PVPFrame", "HonorFrame", "WorldStateScoreFrame",
+	"MacroFrame", "ReadyCheckFrame", "BattlefieldFrame", "PVPFrame", "WorldStateScoreFrame",
 }
 -- Alltid synliga småbitar: gås igenom då och då.
 local STATIC = {
@@ -339,6 +354,17 @@ local function HookGameTooltip()
 	local function WalkTooltip(self)
 		if AltOriginal(self) then return end
 		textChanged = false
+		local owner = self.GetOwner and self:GetOwner()
+		local button = owner and owner.GetName and owner:GetName()
+		if button and button:match("MicroButton$") and WPS.On("ui") then
+			local fs = _G.GameTooltipTextLeft1
+			local text = fs and fs:GetText()
+			local localized = type(text) == "string" and not isSecret(text) and TranslateMicroTitle(text)
+			if localized and localized ~= text then
+				fs:SetText(localized)
+				textChanged = true
+			end
+		end
 		SafeWalk(self)
 		if textChanged and self:IsShown() then pcall(self.Show, self) end
 	end

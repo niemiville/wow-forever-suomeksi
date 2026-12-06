@@ -4,6 +4,11 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.3.1
+
+- Hahmopainikkeen työkaluvihje suomeksi myös näppäinsidonnan kanssa.
+- Hahmoikkunan ominaisuudet, taidot, maine, valuutat, PvP ja varustehallinta.
+
 ## 0.3.0
 
 - Taurenidruidin vesimuodon koetukset ja kissamuodon alkupään kyvyt.
