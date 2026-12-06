@@ -4,6 +4,11 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.12
+
+- Narachen Seikkailija ja sitä seuraava ruoanlaiton leiriytymistehtävä sekä samojen tehtävien aluekohtaiset versiot.
+- 1 000 uutta alkupelin ja lähialueiden olentojen ja pelihahmojen nimeä.
+
 ## 0.4.11
 
 - Mail-varustetyyppi näkyy esinevihjeissä nimellä Haarniska.
