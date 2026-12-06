@@ -7,7 +7,7 @@ local GREY = { 0.6, 0.6, 0.6 }
 local isSecret = issecretvalue or function() return false end
 
 local function Norm(s)
-	s = (s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\r\n", "\n")
+	s = (s or ""):gsub("|[cC]%x%x%x%x%x%x%x%x", ""):gsub("|[rR]", ""):gsub("\r\n", "\n")
 	return (s:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
@@ -179,11 +179,13 @@ local function OnSpell(tooltip, data)
 	if t.n then line1:SetText(t.n) end
 
 	if t.d and C_Spell and C_Spell.GetSpellDescription then
-		local resolved = Norm(C_Spell.GetSpellDescription(data.id))
+		local raw = C_Spell.GetSpellDescription(data.id)
+		local resolved = Norm(raw)
 		if resolved ~= "" then
 			local fs = FindLine(tooltip, function(text) return text == resolved end)
 			if fs then
-				local sv = WPS.Resolve(t.e or resolved, t.d, resolved)
+				local rendered = raw:gsub("\r\n", "\n"):match("^%s*(.-)%s*$")
+				local sv = WPS.Resolve(t.e or rendered, t.d, rendered)
 				if sv then fs:SetText(WPS.SpellDistances(sv)) end
 			end
 		end

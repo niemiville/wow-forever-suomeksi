@@ -34,6 +34,8 @@ local function Tokenize(s)
 					k = k + 1
 				end
 				if k > n then return nil end
+				local precision = s:match("^%.%d+", k + 1)
+				if precision then k = k + #precision end
 				tok, kind, j = s:sub(i, k), "val", k + 1
 			elseif nx == "/" then
 				-- Division: $/5;s1 eller $/87;20187s3
@@ -120,7 +122,12 @@ local function ResolvePlain(engTpl, svTpl, resolved)
 	if #caps ~= #tokens then return nil end
 	local values = {}
 	for idx, tok in ipairs(tokens) do
-		if tok and values[tok] == nil then values[tok] = LocalizeValue(caps[idx]) end
+		if tok and values[tok] == nil then
+			local id = tok:match("^%$@spelltooltip(%d+)$")
+			local spell = id and WPS.L and WPS.L.spell[tonumber(id)]
+			-- A linked spell can contribute its description as a single captured value.
+			values[tok] = spell and spell.e == caps[idx] and spell.d or LocalizeValue(caps[idx])
+		end
 	end
 
 	local out = {}
@@ -190,8 +197,21 @@ local function Pick(parts, choice)
 	return (table.concat(out):gsub("%s+$", ""))
 end
 
+local COLOR = "|[cC](%x%x%x%x%x%x%x%x)"
+local RESET = "|[rR]"
+
+local function NormalizeColors(text)
+	if not text then return nil end
+	return (text:gsub(COLOR, function(color) return "|c" .. color:lower() end):gsub(RESET, "|r"))
+end
+
 -- engTpl: engelsk mall, svTpl: svensk mall, resolved: spelets färdiga engelska text.
 function WPS.Resolve(engTpl, svTpl, resolved)
+	engTpl, svTpl, resolved = NormalizeColors(engTpl), NormalizeColors(svTpl), NormalizeColors(resolved)
+	if engTpl and svTpl and resolved and not resolved:find(COLOR) then
+		engTpl = engTpl:gsub(COLOR, ""):gsub(RESET, "")
+		svTpl = svTpl:gsub(COLOR, ""):gsub(RESET, "")
+	end
 	if not (engTpl and svTpl and engTpl:find("$?", 1, true)) then
 		return ResolvePlain(engTpl, svTpl, resolved)
 	end
