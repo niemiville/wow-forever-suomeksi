@@ -93,7 +93,7 @@ end
 -- Tooltips vars rader den här filen har översatt. UI.lua hoppar över dem; töms när tooltipen töms.
 WPS.tooltipHandled = setmetatable({}, { __mode = "k" })
 
-local function TranslateDataLines(tooltip, data)
+local function TranslateDataLines(tooltip, data, itemTooltip)
 	WPS.tooltipHandled[tooltip] = true
 	local translate = WPS.UITranslateTooltip or WPS.UITranslate
 	local lines = data and data.lines
@@ -114,7 +114,7 @@ local function TranslateDataLines(tooltip, data)
 			local fs = _G[name .. "Text" .. side .. i]
 			local text = fs and fs:GetText()
 			if text and not isSecret(text) and own[text] then
-				local sv = translate(text)
+				local sv = translate(text, itemTooltip)
 				if sv and sv ~= text then fs:SetText(sv) end
 			end
 		end
@@ -131,7 +131,7 @@ local function OnItem(tooltip, data)
 	local name = tooltip.GetName and tooltip:GetName()
 	local line1 = name and _G[name .. "TextLeft1"]
 	if not line1 then return "skip:no-line1" end
-	pcall(TranslateDataLines, tooltip, data)
+	pcall(TranslateDataLines, tooltip, data, true)
 	local t = WPS.L.item[data.id]
 	if not t then
 		-- Föremål utan egen post i Item.lua: använd namnuppslaget direkt, av samma skäl som ovan.

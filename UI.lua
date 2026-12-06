@@ -157,7 +157,9 @@ function Translate(text, depth)
 end
 WPS.UITranslate = function(text) return Translate(text, 0) end
 -- I tooltips går WPS.L.ui_tooltip före: "Back" är utrustningsplatsen (Rygg), inte knappen (Tillbaka).
-WPS.UITranslateTooltip = function(text)
+WPS.UITranslateTooltip = function(text, itemTooltip)
+	local armor = itemTooltip and WPS.L.ui_item_armor
+	if armor and armor[text] then return armor[text] end
 	local tip = WPS.L.ui_tooltip
 	return (tip and tip[text]) or Translate(text, 0)
 end
@@ -185,7 +187,12 @@ local textChanged = false
 local function Apply(fs)
 	local text = fs:GetText()
 	if isSecret(text) or type(text) ~= "string" or text == "" then return end
-	local sv = IsTooltip(fs.GetParent and fs:GetParent()) and WPS.UITranslateTooltip(text) or Translate(text)
+	local tooltip = IsTooltip(fs.GetParent and fs:GetParent())
+	local regionName = tooltip and fs.GetName and fs:GetName()
+	-- Let the item callback translate armor types in the tooltip's right column.
+	if regionName and regionName:match("TextRight%d+$") and WPS.L.ui_item_armor
+		and WPS.L.ui_item_armor[text] then return end
+	local sv = tooltip and WPS.UITranslateTooltip(text) or Translate(text)
 	if sv and sv ~= text then
 		if WPS.TipLog and WPS.db and WPS.db.tipDebug then
 			local n = fs.GetName and fs:GetName()
