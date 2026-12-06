@@ -4,6 +4,11 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.13
+
+- 4 514 uutta esinekäännöstä. Mukana on ammattien valmistamia varusteita, tehtäväesineitä sekä luolasto- ja raidisaalista.
+- 538 uutta olento- ja pelihahmonimeä.
+
 ## 0.4.12
 
 - Narachen Seikkailija ja sitä seuraava ruoanlaiton leiriytymistehtävä sekä samojen tehtävien aluekohtaiset versiot.
