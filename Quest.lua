@@ -17,7 +17,7 @@ local function SetText(fs, text)
 	end
 end
 
--- Målantal: "$1oa" i målen är klientens egen platshållare för antal för mål 1, 2 ...
+-- Målantal: "$1oa" är klientens egen platshållare för antal för mål 1, 2 ...
 -- Klienten räknar ut den för engelska texten men inte för vår svenska, så vi tar värdet från
 -- loggens mål, annars från siffrorna i den engelska texten. Går det inte: nil (engelskan visas).
 local function ObjectiveCounts(text, id, english)
@@ -41,10 +41,12 @@ local function ObjectiveCounts(text, id, english)
 	end
 	if missing then
 		values = {}
+		if isSecret(english) or type(english) ~= "string" then return nil end
 		local numbers = {}
-		for d in (english or ""):gmatch("%d+") do numbers[#numbers + 1] = d end
+		for d in english:gmatch("%d+") do numbers[#numbers + 1] = d end
 		if #numbers ~= count then return nil end
-		for n in pairs(wanted) do values[n] = numbers[n] end
+		-- A description can mention a single count for an objective other than the first.
+		for n in pairs(wanted) do values[n] = numbers[count == 1 and 1 or n] end
 		for n in pairs(wanted) do
 			if not values[n] then return nil end
 		end
@@ -148,7 +150,10 @@ local function ApplyQuestInfo()
 	local q = Get(id)
 	if not q then return end
 	SetText(QuestInfoTitleHeader, q.t)
-	SetText(QuestInfoDescriptionText, q.d)
+	if q.d and QuestInfoDescriptionText then
+		local text = ExpandObjectives(q.d, id, QuestInfoDescriptionText:GetText())
+		SetText(QuestInfoDescriptionText, text)
+	end
 	if q.o and QuestInfoObjectivesText then
 		local english = QuestInfoObjectivesText:GetText()
 		local text = ExpandObjectives(q.o, id, english)
