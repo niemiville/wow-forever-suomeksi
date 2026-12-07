@@ -4,6 +4,10 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.23
+
+- Suomennettu lähdeluettelon viimeiset 522 tehtäväkuvausta. Luettelon 12 yksimerkkistä paikkamerkkiä on säilytetty.
+
 ## 0.4.22
 
 - Suomennettu lähdeluettelon järjestyksessä seuraavat 2 000 puuttuvaa tehtäväkuvausta.
