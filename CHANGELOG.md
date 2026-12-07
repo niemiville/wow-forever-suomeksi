@@ -4,6 +4,10 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.32
+
+- Täydennetty NPC-nimet 13 565 tunnisteelle.
+
 ## 0.4.31
 
 - Lisätty 15 644 esinenimeä 16 115 esinetunnisteelle.
