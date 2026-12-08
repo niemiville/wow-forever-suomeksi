@@ -175,15 +175,15 @@ local RACE_SV = {
 -- Tooltips.lua byter ras och klass på spelarraden ("Level 38 Human Warrior (Player)").
 WPS.CLASS_SV, WPS.RACE_SV = CLASS_SV, RACE_SV
 
-function WPS.Expand(s)
+function WPS.Expand(s, original)
 	if type(s) ~= "string" or not s:find("$", 1, true) then return s end
 	local name = UnitName("player") or ""
 	local _, classFile, classLocal
 	classLocal, classFile = UnitClass("player")
 	local _, raceFile, raceLocal
 	raceLocal, raceFile = UnitRace("player")
-	local class = CLASS_SV[classFile] or classLocal or ""
-	local race = RACE_SV[raceFile] or raceLocal or ""
+	local class = (not original and CLASS_SV[classFile]) or classLocal or ""
+	local race = (not original and RACE_SV[raceFile]) or raceLocal or ""
 	local female = UnitSex("player") == 3
 
 	s = s:gsub("%$[Nn]", function() return name end)
@@ -192,7 +192,10 @@ function WPS.Expand(s)
 	s = s:gsub("%$R", function() return race end)
 	s = s:gsub("%$r", function() return race:lower() end)
 	s = s:gsub("%$[Bb]", "\n")
-	s = s:gsub("%$[Gg]([^:;]*):([^;]*);", function(m, f) return female and f or m end)
+	s = s:gsub("%$[Gg]([^:;]*):([^;]*);", function(m, f)
+		local branch = female and f or m
+		return original and branch:match("^%s*(.-)%s*$") or branch
+	end)
 	return s
 end
 

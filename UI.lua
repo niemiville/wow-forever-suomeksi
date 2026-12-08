@@ -319,16 +319,37 @@ local function Lookup(path)
 	return type(t) == "table" and t or nil
 end
 
+local function NormalizePage(text)
+	return text:gsub("%$[Bb]", "\n"):gsub("%s+", " "):match("^%s*(.-)%s*$")
+end
+
+local expandedPages
+
+local function FindReadablePage(text)
+	local book = WPS.L.book
+	if not book then return nil end
+	local source = NormalizePage(text)
+	if book[source] then return book[source] end
+	if not expandedPages then
+		expandedPages = {}
+		for template, translation in pairs(book) do
+			if template:find("%$[NnCcRrGg]") then
+				expandedPages[NormalizePage(WPS.Expand(template, true))] = translation
+			end
+		end
+	end
+	return expandedPages[source]
+end
+
 local function TranslateReadablePage()
 	local frame = ItemTextFrame
 	if not (WPS.On("item") and frame and frame:IsVisible() and ItemTextGetText) then return end
 	local text = ItemTextGetText()
 	if type(text) ~= "string" or isSecret(text) then return end
-	local source = text:gsub("%$[Bb]", "\n"):gsub("%s+", " "):match("^%s*(.-)%s*$")
-	local translated = WPS.L.book and WPS.L.book[source]
+	local translated = FindReadablePage(text)
 	local page = frame.PageText or ItemTextPageText
 	if not (translated and page and page.SetText) then return end
-	page:SetText("\n" .. translated .. "\n")
+	page:SetText("\n" .. WPS.Expand(translated) .. "\n")
 	local scroll = frame.ScrollFrame or ItemTextScrollFrame
 	if scroll and scroll.UpdateScrollChildRect then scroll:UpdateScrollChildRect() end
 	local title = frame.TitleText or ItemTextTitleText

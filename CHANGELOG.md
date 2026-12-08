@@ -4,6 +4,11 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.37
+
+- Lisätty lähdeluettelon luettavien sivujen suomennokset, mukaan lukien kirjeet ja päiväkirjat.
+- Täydennetty kykyjen nimet sekä kyky- ja aurakuvaukset. Loitsuvihjeet tukevat myös vaihtoehtoista kuvausta ja varustevaatimuksia.
+
 ## 0.4.36
 
 - Täydennetty lähdeluettelon loput 689 paikannimeä.
