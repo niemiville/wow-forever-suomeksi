@@ -17,6 +17,27 @@ local function SetText(fs, text)
 	end
 end
 
+local translatedDialogue = setmetatable({}, { __mode = "k" })
+
+local function SetDialogue(fs, id, field, fallback)
+	local variants = WPS.L.quest_dialogue
+	local source = variants and fs and fs.GetText and fs:GetText()
+	if not isSecret(source) and type(source) == "string" then
+		local prefix = id .. ":" .. field .. ":"
+		local previous = translatedDialogue[fs]
+		if previous and previous.prefix == prefix and previous.text == source then return end
+		translatedDialogue[fs] = nil
+		local compact = source:gsub("%$[Bb]", "\n"):gsub("%s+", " "):match("^%s*(.-)%s*$")
+		local translation = variants[prefix .. compact]
+		if translation and fs:IsShown() then
+			SetText(fs, translation)
+			translatedDialogue[fs] = { prefix = prefix, text = fs:GetText() }
+			return
+		end
+	end
+	SetText(fs, fallback)
+end
+
 -- Målantal: "$1oa" är klientens egen platshållare för antal för mål 1, 2 ...
 -- Klienten räknar ut den för engelska texten men inte för vår svenska, så vi tar värdet från
 -- loggens mål, annars från siffrorna i den engelska texten. Går det inte: nil (engelskan visas).
@@ -159,7 +180,7 @@ local function ApplyQuestInfo()
 		local text = ExpandObjectives(q.o, id, english)
 		if text then SetText(QuestInfoObjectivesText, text) end
 	end
-	SetText(QuestInfoRewardText, q.c)
+	SetDialogue(QuestInfoRewardText, id, "c", q.c)
 
 	if QuestInfoFrame and QuestInfoFrame.questLog and C_QuestLog.GetQuestObjectives then
 		local objectives = C_QuestLog.GetQuestObjectives(id)
@@ -178,9 +199,9 @@ local function ApplyDialog()
 	local q = Get(id)
 	if not q then return end
 	SetText(QuestProgressTitleText, q.t)
-	SetText(QuestProgressText, q.p)
+	SetDialogue(QuestProgressText, id, "p", q.p)
 	SetText(QuestInfoTitleHeader, q.t)
-	SetText(QuestInfoRewardText, q.c)
+	SetDialogue(QuestInfoRewardText, id, "c", q.c)
 end
 
 ---------------------------------------------------------------------------

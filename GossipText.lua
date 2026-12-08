@@ -25,14 +25,26 @@ local function Normalize(text)
 	return norm
 end
 
+local function Compact(text)
+	return text:gsub("%s+", " "):match("^%s*(.-)%s*$")
+end
+
 -- Engelsk text som den visas -> svensk text, eller nil.
 local function Lookup(text)
 	if type(text) ~= "string" or isSecret(text) or text == "" then return end
 	local source = Normalize(text)
 	local sv = WPS.L.gossip[Key(source)]
 	if not sv then
-		local compact = source:gsub("%s+", " "):match("^%s*(.-)%s*$")
+		local compact = Compact(source)
 		if compact ~= source then sv = WPS.L.gossip[Key(compact)] end
+		if not sv and WPS.L.gossip_templates then
+			for template, translation in pairs(WPS.L.gossip_templates) do
+				if Compact(WPS.Expand(template, true)):lower() == compact:lower() then
+					sv = translation
+					break
+				end
+			end
+		end
 	end
 	return sv and WPS.Expand(sv)
 end
