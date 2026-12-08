@@ -40,7 +40,7 @@ check
     entry-format        an entry line that is not written the way datalua writes it (spacing,
                         trailing whitespace, escapes)
     field-order         fields not in the table's usual order (quest t,d,o,p,c,l; item h,n,d;
-                        spell e,ea,n,d,a,c)
+                        spell e,ea,n,d,a,c,e2,d2,er,r)
     edge-whitespace     leading/trailing whitespace of the Swedish value differs from the key's
     inconsistent        the same English term (ignoring case) has different Swedish translations
                         in different entries or tables; a hint, never an instruction to rewrite.
@@ -97,7 +97,7 @@ ID_TABLES = {"quest", "item", "spell", "npc"}
 STRUCTURED = {
     "quest": ("t", "d", "o", "p", "c", "l"),
     "item": ("h", "n", "d"),
-    "spell": ("e", "ea", "n", "d", "a", "c"),
+    "spell": ("e", "ea", "n", "d", "a", "c", "e2", "d2", "er", "r"),
 }
 GOSSIP_KEY_RE = re.compile(r"^[0-9]+_[0-9a-f]{8}$")
 MAX_U32 = 2 ** 32 - 1
@@ -308,6 +308,9 @@ def check_structure(path, table, node, out):
         if name == "spell":
             if "a" in value and "ea" not in value:
                 add(ERROR, "missing-field", "a without ea: aura descriptions need both")
+            for source, translation in (("e2", "d2"), ("er", "r")):
+                if (source in value) != (translation in value):
+                    add(ERROR, "missing-field", f"{source} and {translation} must be present together")
             if not any(f in value for f in ("n", "d", "a", "c")):
                 add(ERROR, "missing-field", "a spell needs at least one of n, d, a, c")
             if "e" in value and "d" not in value:
@@ -364,7 +367,7 @@ def check_table(path, table, out):
         check_structure(path, table, node, out)
         key, value = node.entry.key, node.entry.value
         if table.name == "spell" and isinstance(value, dict):
-            for src, dst in (("e", "d"), ("ea", "a")):
+            for src, dst in (("e", "d"), ("ea", "a"), ("e2", "d2"), ("er", "r")):
                 if isinstance(value.get(src), str) and isinstance(value.get(dst), str):
                     check_pair(path, table, node, value[src], value[dst], f"{src}>{dst}", out)
         # Chat keys are client global names. Their source text is available at runtime.
@@ -477,7 +480,7 @@ def cmd_check(args):
 # search
 # --------------------------------------------------------------------------
 
-ENGLISH_FIELDS = {"e", "ea"}
+ENGLISH_FIELDS = {"e", "ea", "e2", "er"}
 
 
 def searchable(path, df):

@@ -186,9 +186,18 @@ local function OnSpell(tooltip, data)
 			if fs then
 				local rendered = raw:gsub("\r\n", "\n"):match("^%s*(.-)%s*$")
 				local sv = WPS.Resolve(t.e or rendered, t.d, rendered)
+				if not sv and t.e2 and t.d2 then
+					if t.e2:find("$", 1, true) or Norm(t.e2) == resolved then
+						sv = WPS.Resolve(t.e2, t.d2, rendered)
+					end
+				end
 				if sv then fs:SetText(WPS.SpellDistances(sv)) end
 			end
 		end
+	end
+	if t.er and t.r then
+		local fs, pre, post = FindLine(tooltip, function(text) return text == t.er end)
+		if fs then fs:SetText(pre .. t.r .. post) end
 	end
 	tooltip:Show()
 end

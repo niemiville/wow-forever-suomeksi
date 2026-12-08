@@ -50,7 +50,11 @@ local function Tokenize(s)
 				local k = s:find(";", i, true)
 				if not k then return nil end
 				tok, kind, j = s:sub(i, k), "plural", k + 1
-			elseif nx == "?" or nx == "g" or nx == "G" then
+			elseif nx == "g" or nx == "G" then
+				local k = s:find(";", i, true)
+				if not k then return nil end
+				tok, kind, j = s:sub(i, k), "gender", k + 1
+			elseif nx == "?" then
 				return nil
 			else
 				local m = s:match("^%$@?%d*%a+%d*", i)
@@ -120,9 +124,20 @@ local function ResolvePlain(engTpl, svTpl, resolved)
 
 	local caps = { resolved:match(table.concat(parts)) }
 	if #caps ~= #tokens then return nil end
-	local values = {}
+	local values, gender = {}, nil
 	for idx, tok in ipairs(tokens) do
-		if tok and values[tok] == nil then
+		local first, second
+		if tok then first, second = tok:match("^%$[gG]([^:]*):([^;]*);$") end
+		if first then
+			local rendered = caps[idx]:lower()
+			if rendered == first:lower() then
+				gender = 1
+			elseif rendered == second:lower() then
+				gender = 2
+			else
+				return nil
+			end
+		elseif tok and values[tok] == nil then
 			local id = tok:match("^%$@spelltooltip(%d+)$")
 			local spell = id and WPS.L and WPS.L.spell[tonumber(id)]
 			-- A linked spell can contribute its description as a single captured value.
@@ -139,6 +154,10 @@ local function ResolvePlain(engTpl, svTpl, resolved)
 			if not one then return nil end
 			local num = table.concat(out):match("([%d%.,]+)%s*$")
 			out[#out + 1] = (num == "1") and one or many
+		elseif t.kind == "gender" then
+			local first, second = t.text:match("^%$[gG]([^:]*):([^;]*);$")
+			if not first or not gender then return nil end
+			out[#out + 1] = gender == 1 and first or second
 		else
 			local v = values[t.text]
 			if v == nil then return nil end
@@ -205,8 +224,30 @@ local function NormalizeColors(text)
 	return (text:gsub(COLOR, function(color) return "|c" .. color:lower() end):gsub(RESET, "|r"))
 end
 
+local function ResolveSpellReference(eng, translated)
+	local seen = {}
+	while eng and eng == translated do
+		local id = eng:match("^%$@spelldesc(%d+)$") or eng:match("^%$@spelltooltip(%d+)$")
+		local aura = eng:match("^%$@spellaura(%d+)$")
+		local key = id or aura
+		if not key then break end
+		local record = WPS.L.spell[tonumber(key)]
+		if seen[eng] or not record then return nil, nil end
+		seen[eng] = true
+		if aura then
+			eng, translated = record.ea, record.a
+		else
+			eng, translated = record.e, record.d
+		end
+	end
+	return eng, translated
+end
+
 -- engTpl: engelsk mall, svTpl: svensk mall, resolved: spelets färdiga engelska text.
 function WPS.Resolve(engTpl, svTpl, resolved)
+	if engTpl and svTpl and engTpl:match("^%$@spell") then
+		engTpl, svTpl = ResolveSpellReference(engTpl, svTpl)
+	end
 	engTpl, svTpl, resolved = NormalizeColors(engTpl), NormalizeColors(svTpl), NormalizeColors(resolved)
 	if engTpl and svTpl and resolved and not resolved:find(COLOR) then
 		engTpl = engTpl:gsub(COLOR, ""):gsub(RESET, "")

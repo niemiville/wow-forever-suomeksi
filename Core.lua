@@ -92,7 +92,7 @@ end
 local NAME_TABLES = {
 	{ "names_glossary_zone", "zone" }, { "names_glossary_npc", "npc" }, { "names_glossary_item", "item" },
 	{ "names_general" }, { "names_npc", "npc" }, { "names_zone", "zone" },
-	{ "names_spell", "spell" }, { "names_item", "item" },
+	{ "names_item", "item" }, { "names_spell", "spell" },
 }
 
 function WPS.Name(text)
