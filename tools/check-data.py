@@ -96,7 +96,7 @@ import datalua  # noqa: E402
 ID_TABLES = {"quest", "item", "spell", "npc"}
 STRUCTURED = {
     "quest": ("t", "d", "o", "p", "c", "l"),
-    "item": ("h", "n", "d"),
+    "item": ("h", "n", "e", "d", "nameDescriptionSource", "nameDescription", "setNameSource", "setName"),
     "spell": ("e", "ea", "n", "d", "a", "c", "e2", "d2", "er", "r"),
 }
 GOSSIP_KEY_RE = re.compile(r"^[0-9]+_[0-9a-f]{8}$")
@@ -301,10 +301,15 @@ def check_structure(path, table, node, out):
         if name == "item":
             if "n" not in value:
                 add(ERROR, "missing-field", "an item needs a name (n)")
-            if "d" in value and "h" not in value:
-                add(ERROR, "missing-field", "d without h: the description is only applied when h matches the English line")
+            if "d" in value and "h" not in value and "e" not in value:
+                add(ERROR, "missing-field", "d without h or e: the description needs a matching English line")
+            if "e" in value and "d" not in value:
+                add(ERROR, "missing-field", "e without d: the English description needs a translation")
             if "h" in value and "d" not in value:
                 add(WARNING, "unused-field", "h without d is never used")
+            for source, translation in (("nameDescriptionSource", "nameDescription"), ("setNameSource", "setName")):
+                if (source in value) != (translation in value):
+                    add(ERROR, "missing-field", f"{source} and {translation} must be present together")
         if name == "spell":
             if "a" in value and "ea" not in value:
                 add(ERROR, "missing-field", "a without ea: aura descriptions need both")
@@ -368,6 +373,10 @@ def check_table(path, table, out):
         key, value = node.entry.key, node.entry.value
         if table.name == "spell" and isinstance(value, dict):
             for src, dst in (("e", "d"), ("ea", "a"), ("e2", "d2"), ("er", "r")):
+                if isinstance(value.get(src), str) and isinstance(value.get(dst), str):
+                    check_pair(path, table, node, value[src], value[dst], f"{src}>{dst}", out)
+        elif table.name == "item" and isinstance(value, dict):
+            for src, dst in (("e", "d"), ("nameDescriptionSource", "nameDescription"), ("setNameSource", "setName")):
                 if isinstance(value.get(src), str) and isinstance(value.get(dst), str):
                     check_pair(path, table, node, value[src], value[dst], f"{src}>{dst}", out)
         # Chat keys are client global names. Their source text is available at runtime.
@@ -480,7 +489,7 @@ def cmd_check(args):
 # search
 # --------------------------------------------------------------------------
 
-ENGLISH_FIELDS = {"e", "ea", "e2", "er"}
+ENGLISH_FIELDS = {"e", "ea", "e2", "er", "nameDescriptionSource", "setNameSource"}
 
 
 def searchable(path, df):

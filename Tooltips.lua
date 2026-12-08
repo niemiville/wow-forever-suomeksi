@@ -130,14 +130,76 @@ end
 -- Items
 ---------------------------------------------------------------------------
 
+local ITEM_USE_PREFIXES = {
+	["Use: "] = "Käyttö: ",
+	["Equip: "] = "Varustettuna: ",
+	["Chance on hit: "] = "Osuessa mahdollisuus: ",
+}
+
+local function ItemLineTranslation(row, text)
+	if row.nameDescriptionSource == text then return row.nameDescription end
+	if row.setNameSource then
+		local title, count = text:match("^(.-)(%s+%(%d+%s*/%s*%d+%))$")
+		if row.setNameSource == (title or text) then return row.setName .. (count or "") end
+	end
+	if not row.e or not row.d then return nil end
+	local prefix = ""
+	for en, fi in pairs(ITEM_USE_PREFIXES) do
+		if text:sub(1, #en) == en and row.e:sub(1, #en) ~= en then
+			text, prefix = text:sub(#en + 1), fi
+			break
+		end
+	end
+	local quoted = text:match('^"(.*)"$')
+	if quoted and row.e:sub(1, 1) ~= '"' then text = quoted else quoted = nil end
+	local translated
+	if Norm(row.e) == text then
+		translated = WPS.Expand(row.d)
+	elseif row.e:find("$", 1, true) then
+		translated = WPS.Resolve(row.e, row.d, text)
+	end
+	if translated then return prefix .. (quoted and '"' .. translated .. '"' or translated) end
+end
+
+local function TranslateItemLines(tooltip, name, row)
+	if not (row.e or row.nameDescriptionSource or row.setNameSource) then return end
+	for i = 1, tooltip:NumLines() do
+		for _, side in ipairs(i == 1 and { "Right" } or { "Left", "Right" }) do
+			local fs = _G[name .. "Text" .. side .. i]
+			local text = fs and fs:GetText()
+			if type(text) == "string" and not isSecret(text) then
+				local translated = ItemLineTranslation(row, Norm(text))
+				if translated then
+					local color, reset = text:match("^(|[cC]%x%x%x%x%x%x%x%x).*(|[rR])$")
+					if color and not translated:find("|[cC]") then translated = color .. translated .. reset end
+					if translated ~= text then fs:SetText(translated) end
+				end
+			end
+		end
+	end
+end
+
+local function ItemTitle(row, text)
+	local label = row.nameDescriptionSource
+	if label and type(text) == "string" and not isSecret(text) then
+		local clean = Norm(text)
+		local suffix = " (" .. label .. ")"
+		if clean:sub(-#suffix) == suffix then
+			return row.n .. " (" .. row.nameDescription .. ")"
+		end
+	end
+	return row.n
+end
+
 local function OnItem(tooltip, data)
 	if not (data and data.id) then return "skip:no-id" end
 	if not Active("item") then return "skip:inactive(on=" .. tostring(WPS.On("item")) .. ")" end
 	local name = tooltip.GetName and tooltip:GetName()
 	local line1 = name and _G[name .. "TextLeft1"]
 	if not line1 then return "skip:no-line1" end
-	pcall(TranslateDataLines, tooltip, data, "item")
 	local t = WPS.L.item[data.id]
+	if t then TranslateItemLines(tooltip, name, t) end
+	pcall(TranslateDataLines, tooltip, data, "item")
 	if not t then
 		-- Föremål utan egen post i Item.lua: använd namnuppslaget direkt, av samma skäl som ovan.
 		local sv = WPS.Name(line1:GetText())
@@ -149,8 +211,9 @@ local function OnItem(tooltip, data)
 	end
 
 	local english = line1:GetText()
-	if t.n and english and english ~= t.n then
-		line1:SetText(t.n)
+	local translated = ItemTitle(t, english)
+	if translated and english and not isSecret(english) and english ~= translated then
+		line1:SetText(translated)
 		-- Grå rad med originalnamn skapat genom AddLine() taintar oss.
 		-- För nu visar tooltips bara svenska namn; du kan se engelska med tangenten för originaltext.
 	end

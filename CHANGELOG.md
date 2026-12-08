@@ -4,6 +4,10 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.39
+
+- Lisätty esinevihjeisiin lähdeluettelon 5 292 kuvausta, nimen lisämäärettä ja esinesarjan nimeä.
+
 ## 0.4.38
 
 - Suomennettu seitsemän puuttunutta tehtävärepliikkiä ja niiden vaihtoehtoiset versiot.
