@@ -17,6 +17,24 @@ local isSecret = issecretvalue or function() return false end
 
 local exact = {}   -- engelska -> svenska
 local formats = {} -- { pat, order, sv, literal } för texter med %s/%d
+local globalExact = {}
+local globalFormats = {}
+local formatToken = "%%[%d%$%.%-]*[sdfi%%]"
+
+local function AddGlobalFormat(en, fi, compile)
+	local first = en:find(formatToken)
+	if not first or en:gsub(formatToken, ""):find("%%[%d%$%.%-]*%a") then return end
+	local pat, order, literal = compile(en)
+	if #order == 0 or literal < 5 then return end
+	local prefix = first > 1 and en:sub(1, 1) or ""
+	local group = globalFormats[prefix] or {}
+	globalFormats[prefix] = group
+	group[#group + 1] = { pat = pat, order = order, sv = fi, literal = literal }
+end
+
+local function BySpecificity(a, b)
+	return a.literal > b.literal
+end
 
 local function BuildMaps()
 	local compile = WPS.CompileFormat
@@ -28,7 +46,18 @@ local function BuildMaps()
 			exact[en] = sv
 		end
 	end
-	table.sort(formats, function(a, b) return a.literal > b.literal end)
+	table.sort(formats, BySpecificity)
+	for en, fi in pairs(WPS.L.ui_globals or {}) do
+		if en:find("|4", 1, true) and compile then
+			AddGlobalFormat(en:gsub("|4([^:;]*):[^;]*;", "%1"), (fi:gsub("|4([^:;]*):[^;]*;", "%1")), compile)
+			AddGlobalFormat(en:gsub("|4[^:;]*:([^;]*);", "%1"), (fi:gsub("|4[^:;]*:([^;]*);", "%1")), compile)
+		elseif en:find(formatToken) and compile then
+			AddGlobalFormat(en, fi, compile)
+		else
+			globalExact[en] = fi
+		end
+	end
+	for _, group in pairs(globalFormats) do table.sort(group, BySpecificity) end
 end
 
 -- Fyller i den svenska formatsträngen med fångsterna. %1$s pekar ut argument; annars i tur och ordning.
@@ -49,7 +78,7 @@ local function QText(text)
 end
 
 local function Name(text)
-	return exact[text] or WPS.Name(text) or QText(text)
+	return exact[text] or WPS.Name(text) or QText(text) or globalExact[text]
 end
 
 local Translate
@@ -73,6 +102,23 @@ local function ToMeters(s)
 		local m = WPS.Meters(n)
 		return m and (m .. " m")
 	end))
+end
+
+local function MatchFormats(group, text, depth, translateArguments)
+	for _, f in ipairs(group or {}) do
+		local caps = { text:match(f.pat) }
+		if caps[1] ~= nil then
+			local args = {}
+			for i, n in ipairs(f.order) do
+				local a = caps[i]
+				args[n] = (translateArguments and depth < 2
+					and (Translate(a, depth + 1) or TranslateList(a, depth + 1))) or a
+			end
+			local out = Fill(f.sv, args)
+			if WPS.On("meters") then out = ToMeters(out) end
+			return out
+		end
+	end
 end
 
 local function TranslatePlain(text, depth)
@@ -127,20 +173,10 @@ local function TranslatePlain(text, depth)
 		sv = (titles and titles[npcTitle]) or Name(npcTitle)
 		if sv then return "<" .. sv .. ">" end
 	end
-	for _, f in ipairs(formats) do
-		local caps = { text:match(f.pat) }
-		if caps[1] ~= nil then
-			local args = {}
-			-- Argumenten översätts också: "Pass on Loot: No", "Level 27 |cff..Hunter|r", "%s (Complete)".
-			for i, n in ipairs(f.order) do
-				local a = caps[i]
-				args[n] = (depth < 2 and (Translate(a, depth + 1) or TranslateList(a, depth + 1))) or a
-			end
-			local out = Fill(f.sv, args)
-			if WPS.On("meters") then out = ToMeters(out) end
-			return out
-		end
-	end
+	sv = MatchFormats(formats, text, depth, true)
+	if sv then return sv end
+	if text:sub(-2) == "\\r" then text = text:sub(1, -3) end
+	return MatchFormats(globalFormats[text:sub(1, 1)], text, depth) or MatchFormats(globalFormats[""], text, depth)
 end
 
 -- Färgkod runt hela texten ("|cffffd100Stats:|r") behålls.
