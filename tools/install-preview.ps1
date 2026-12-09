@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$addon = 'wow-ikuisesti-suomeksi'
+$addon = 'wow-forever-suomeksi'
 $zip = (Get-Item -LiteralPath $Archive).FullName
 $root = Get-Item -LiteralPath $AddOns
 if (-not $root.PSIsContainer -or $root.Name -ne 'AddOns') {

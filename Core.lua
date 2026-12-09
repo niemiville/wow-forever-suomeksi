@@ -208,5 +208,5 @@ function WIS_ToggleOriginal()
 	WPS.Toggle()
 end
 
-BINDING_HEADER_WIS = "WoW ikuisesti suomeksi"
+BINDING_HEADER_WIS = "WoW Forever suomeksi"
 BINDING_NAME_WIS_TOGGLE = "Vaihda suomen ja englannin välillä"

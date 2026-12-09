@@ -42,7 +42,7 @@ local WPS = { L = initFn() }
 
 -- Data files in TOC order.
 local files = {}
-local addon = "wow-ikuisesti-suomeksi"
+local addon = "wow-forever-suomeksi"
 local toc = readfile(root .. "/" .. addon .. ".toc")
 for line in toc:gmatch("[^\n]+") do
 	line = line:gsub("\r$", ""):gsub("^%s+", ""):gsub("%s+$", "")

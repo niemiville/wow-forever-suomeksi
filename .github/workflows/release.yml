@@ -28,8 +28,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ADDON_DIR: wow-ikuisesti-suomeksi
-  ZIP_PREFIX: WoWIkuisestiSuomeksi
+  ADDON_DIR: wow-forever-suomeksi
+  ZIP_PREFIX: WoWForeverSuomeksi
   CF_API: https://wow.curseforge.com/api
   CF_GAME_VERSION: "1.60.1"
   CF_RELEASE_TYPE: release

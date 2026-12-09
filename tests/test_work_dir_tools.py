@@ -176,7 +176,7 @@ class ParseUidumpTest(WorkDirCase):
         head = "local _, WPS = ...\n"
         self.write(self.repo / "Data" / "fiFI" / "Ui.lua", head + 'WPS.L.ui = {\n["Accept"]="Hyväksy",\n}\n')
         self.write(self.repo / "Data" / "fiFI" / "GlobalStrings.lua", head + 'WPS.L.ui_globals = {\n["CANCEL"]="Hylkää",\n}\n')
-        self.saved = self.write(self.root / "wow-ikuisesti-suomeksi.lua", self.SAVED)
+        self.saved = self.write(self.root / "wow-forever-suomeksi.lua", self.SAVED)
 
     def test_extracts_untranslated_texts_to_the_given_file_and_reads_ui_and_global_strings(self):
         out = self.work / "ui" / "dump-en.tsv"

@@ -141,11 +141,11 @@ end
 
 local function BuildPanel()
 	panel = CreateFrame("Frame")
-	panel.name = "WoW ikuisesti suomeksi"
+	panel.name = "WoW Forever suomeksi"
 
 	local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 	title:SetPoint("TOPLEFT", 16, -16)
-	title:SetText("WoW ikuisesti suomeksi")
+	title:SetText("WoW Forever suomeksi")
 
 	local intro = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)

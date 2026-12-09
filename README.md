@@ -1,10 +1,10 @@
-# WoW ikuisesti suomeksi
+# WoW Forever suomeksi
 
 [Suomeksi](#suomeksi) · [English](#english)
 
 ## Suomeksi
 
-**WoW ikuisesti suomeksi** on WoW Forever -lisäosa, joka näyttää tuetut pelitekstit suomeksi englanninkielisessä pelissä.
+**WoW Forever suomeksi** on WoW Forever -lisäosa, joka näyttää tuetut pelitekstit suomeksi englanninkielisessä pelissä.
 
 ### Mitä on suomennettu?
 
@@ -14,10 +14,10 @@ Lisäosa kääntää tehtäviä ja niiden seurantaa, NPC-hahmojen nimiä ja vuor
 
 1. Aseta pelin kieleksi **English (US)**.
 2. Lataa ZIP-paketti [GitHubin julkaisuista](https://github.com/niemiville/wow-forever-suomeksi/releases).
-3. Pura paketin kansio `wow-ikuisesti-suomeksi` hakemistoon `World of Warcraft/_forever_/Interface/AddOns/`. Tarkista, että kansiossa on suoraan `wow-ikuisesti-suomeksi.toc`.
+3. Pura paketin kansio `wow-forever-suomeksi` hakemistoon `World of Warcraft/_forever_/Interface/AddOns/`. Tarkista, että kansiossa on suoraan `wow-forever-suomeksi.toc`.
 4. Käynnistä peli tai kirjoita pelin chattiin `/reload`. Ota lisäosa käyttöön lisäosavalikossa tarvittaessa.
 
-Jos julkaisupakettia ei vielä ole, voit asentaa lähdekoodin [finnish-haarasta](https://github.com/niemiville/wow-forever-suomeksi/tree/finnish). Nimeä purettu lähdekoodikansio `wow-ikuisesti-suomeksi` ja sijoita se samaan hakemistoon.
+Jos julkaisupakettia ei vielä ole, voit asentaa lähdekoodin [finnish-haarasta](https://github.com/niemiville/wow-forever-suomeksi/tree/finnish). Nimeä purettu lähdekoodikansio `wow-forever-suomeksi` ja sijoita se samaan hakemistoon.
 
 ### Käyttö
 
@@ -35,7 +35,7 @@ Ilmoita puuttuvasta tai virheellisestä käännöksestä [GitHubissa](https://gi
 
 ## English
 
-**WoW ikuisesti suomeksi** is an addon that displays supported WoW Forever game text in Finnish on the English (US) client.
+**WoW Forever suomeksi** is an addon that displays supported WoW Forever game text in Finnish on the English (US) client.
 
 ### What is translated?
 
@@ -45,10 +45,10 @@ The addon covers quests and the objective tracker, NPC names and dialogue, items
 
 1. Set the game language to **English (US)**.
 2. Download the ZIP from [GitHub Releases](https://github.com/niemiville/wow-forever-suomeksi/releases).
-3. Extract the `wow-ikuisesti-suomeksi` folder into `World of Warcraft/_forever_/Interface/AddOns/`. The `wow-ikuisesti-suomeksi.toc` file should sit directly inside the addon folder.
+3. Extract the `wow-forever-suomeksi` folder into `World of Warcraft/_forever_/Interface/AddOns/`. The `wow-forever-suomeksi.toc` file should sit directly inside the addon folder.
 4. Start the game or type `/reload` in chat. Enable the addon in the AddOns menu if needed.
 
-If a release package is unavailable, download the source for the [finnish branch](https://github.com/niemiville/wow-forever-suomeksi/tree/finnish), rename the extracted folder to `wow-ikuisesti-suomeksi`, and place it in the same AddOns directory.
+If a release package is unavailable, download the source for the [finnish branch](https://github.com/niemiville/wow-forever-suomeksi/tree/finnish), rename the extracted folder to `wow-forever-suomeksi`, and place it in the same AddOns directory.
 
 ### Usage
 

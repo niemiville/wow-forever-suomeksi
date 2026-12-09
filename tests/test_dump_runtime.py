@@ -23,7 +23,7 @@ class DumpRuntimeTest(unittest.TestCase):
         self.addon = Path(self.tmp.name)
         (self.addon / "Data").mkdir()
         self.write("Core.lua", CORE)
-        self.write("wow-ikuisesti-suomeksi.toc", TOC)
+        self.write("wow-forever-suomeksi.toc", TOC)
 
     def write(self, rel, text):
         (self.addon / rel).write_bytes(text.encode("utf-8"))

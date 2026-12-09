@@ -61,7 +61,7 @@ def extract(path, repo, manual_skips):
 
 def main():
     ap = argparse.ArgumentParser(description="Extract untranslated interface text from WISDB.uiDump")
-    ap.add_argument("wpsdb", help="path to wow-ikuisesti-suomeksi.lua in SavedVariables")
+    ap.add_argument("wpsdb", help="path to wow-forever-suomeksi.lua in SavedVariables")
     ap.add_argument("-o", "--out", required=True, help="destination for the English TSV")
     ap.add_argument("--repo", default=None, help="repository root containing Data/fiFI (defaults to the current source checkout)")
     ap.add_argument("--skip", default="", help="comma-separated strings to skip")

@@ -47,7 +47,7 @@ class MergeTestCase(unittest.TestCase):
         (self.data / "Npc.lua").write_text(NPC, encoding="utf-8", newline="\n")
         (self.data / "Ui.lua").write_text(UI, encoding="utf-8", newline="\n")
         (self.addon / "Core.lua").write_text(CORE, encoding="utf-8", newline="\n")
-        (self.addon / "wow-ikuisesti-suomeksi.toc").write_text(TOC, encoding="utf-8", newline="\n")
+        (self.addon / "wow-forever-suomeksi.toc").write_text(TOC, encoding="utf-8", newline="\n")
 
     def tsv(self, name, text):
         path = self.work / name
@@ -210,8 +210,8 @@ class MergeBehaviourTest(MergeTestCase):
                                 ("npcs", "npcs-batch-01-sv.tsv", "1\tNpc\n")):
             self.run_tool(kind, "--input", str(self.tsv(name, row)), expect=0)
         after = self.snapshot()
-        self.assertEqual(sorted(after), ["Core.lua", "Data/Npc.lua", "Data/Quest.lua", "Data/Ui.lua", "wow-ikuisesti-suomeksi.toc"])
-        self.assertEqual(after["wow-ikuisesti-suomeksi.toc"], TOC.encode("utf-8"))
+        self.assertEqual(sorted(after), ["Core.lua", "Data/Npc.lua", "Data/Quest.lua", "Data/Ui.lua", "wow-forever-suomeksi.toc"])
+        self.assertEqual(after["wow-forever-suomeksi.toc"], TOC.encode("utf-8"))
         self.assertEqual(after["Data/Ui.lua"], UI.encode("utf-8"))
         self.assertFalse(list(self.data.glob("*Extra*")))
         self.assertFalse((self.addon / "translation").exists())

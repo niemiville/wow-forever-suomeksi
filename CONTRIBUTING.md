@@ -1,10 +1,10 @@
-# Contributing to WoW ikuisesti suomeksi
+# Contributing to WoW Forever suomeksi
 
 ## Reporting a translation issue
 
 Open a [GitHub issue](https://github.com/niemiville/wow-forever-suomeksi/issues) with the original text, its location in the game, and your suggested correction if you have one. Screenshots are welcome.
 
-To save an in-game report, open the relevant text or tooltip, type `/wis palaute <description>`, and log out or use `/reload`. The report is stored under `WISDB.reports` in `WTF/Account/<account>/SavedVariables/wow-ikuisesti-suomeksi.lua`. Share the relevant excerpt after removing any personal information. For intermittent tooltip issues, use `/wis tipdebug on` to collect a short log under `WISDB.tipLog` and turn it off with `/wis tipdebug off`.
+To save an in-game report, open the relevant text or tooltip, type `/wis palaute <description>`, and log out or use `/reload`. The report is stored under `WISDB.reports` in `WTF/Account/<account>/SavedVariables/wow-forever-suomeksi.lua`. Share the relevant excerpt after removing any personal information. For intermittent tooltip issues, use `/wis tipdebug on` to collect a short log under `WISDB.tipLog` and turn it off with `/wis tipdebug off`.
 
 To collect missing text, play on the `enUS` client, open the relevant quest or dialogue, and close the game so it can write its `Cache/WDB` files. For interface text, use `/wis dump` and extract the captured strings from SavedVariables with `tools/parse-uidump.py`. Review captures before sharing.
 

@@ -159,7 +159,7 @@ class RoundTripTest(unittest.TestCase):
             return ("n", str(x)) if isinstance(x, int) else ("s", esc(x))
 
         rows = []
-        toc = (ROOT / "wow-ikuisesti-suomeksi.toc").read_text(encoding="utf-8")
+        toc = (ROOT / "wow-forever-suomeksi.toc").read_text(encoding="utf-8")
         for line in toc.splitlines():
             if not line.startswith("Data\\") or not line.endswith(".lua"):
                 continue

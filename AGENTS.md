@@ -1,4 +1,4 @@
-# WoW ikuisesti suomeksi
+# WoW Forever suomeksi
 
 This addon localizes the English (US) WoW Forever client into Finnish. The `finnish` branch contains the Finnish addon.
 
