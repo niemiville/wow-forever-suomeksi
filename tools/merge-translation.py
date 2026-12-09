@@ -2,15 +2,15 @@
 # -*- coding: utf-8 -*-
 """
 tools/merge-translation.py - insert new, approved translation rows into the real
-Data/*.lua files.
+Data/fiFI/*.lua files.
 
 Nothing is regenerated. The rows of the explicit input are compared with the
 target table, rows whose key is new are inserted, everything else in the target is
 left byte for byte as it was. No Extra file is created and the .toc is never edited.
 
-  quests  Data/Quest.lua  table quest   [id]={t,d,o,p,c}
-  npcs    Data/Npc.lua    table npc     [id]="Name"
-  ui      Data/Ui.lua     table ui      ["English"]="Svenska"
+  quests  Data/fiFI/Quest.lua  table quest   [id]={t,d,o,p,c}
+  npcs    Data/fiFI/Npc.lua    table npc     [id]="Name"
+  ui      Data/fiFI/Ui.lua     table ui      ["English"]="Suomeksi"
 
 gameobjects and pagetext have no runtime table in the addon and are refused.
 
@@ -20,7 +20,7 @@ Input (--input is required; a file, or a directory of batch outputs):
           An empty field gets no key: the addon only replaces fields that exist.
   npcs    id<TAB>name        (a directory means npcs-batch-NN-sv.tsv)
   ui      --input is the English dump (id<TAB>area<TAB>en, as written by
-          parse-uidump.py) and --sv the Swedish file (id<TAB>sv); rows are paired by id.
+          parse-uidump.py) and --fi the Finnish file (id<TAB>sv); rows are paired by id.
 An optional header line (first column "id") is skipped.
 
 Line breaks in a cell are written as escapes because a TSV row is one line: \\r\\n,
@@ -50,7 +50,7 @@ Usage:
 
   --dry-run    list every entry that would be added (ADD), and the collisions (SKIP) and
                rejections (REJECT); write nothing
-  --data-dir   directory holding the Data files (default: Data/ in this repository)
+  --data-dir   directory holding the Data files (default: Data/fiFI/ in this repository)
   --overwrite  replace existing entries instead of skipping them
 
 Exit status: 0 on success (also when rows were skipped or rejected), 1 on a structural
@@ -70,7 +70,7 @@ sys.path.insert(0, HERE)
 import datalua  # noqa: E402
 
 BATCH_RE = re.compile(r"batch-(\d+)")
-# Quest fields in the order Data/Quest.lua uses for most entries; the TSV columns are title, objectives,
+# Quest fields in the order Data/fiFI/Quest.lua uses for most entries; the TSV columns are title, objectives,
 # description, progress, reward (t, o, d, p, c).
 QUEST_COLUMNS = (("t", 1), ("d", 3), ("o", 2), ("p", 4), ("c", 5))
 QUEST_BREAKS = re.compile(r"\\r\\n|\\n|\\r|\\t")
@@ -193,7 +193,7 @@ def ui_rows(en_path, sv_path):
     if set(en) != set(sv):
         missing = sorted(set(en) - set(sv))[:5]
         extra = sorted(set(sv) - set(en))[:5]
-        raise MergeError(f"ids differ between {en_path} and {sv_path}: only in English {missing}, only in Swedish {extra}")
+        raise MergeError(f"ids differ between {en_path} and {sv_path}: only in English {missing}, only in Finnish {extra}")
     out, rejected, seen = [], [], {}
     for rid in sorted(en, key=int):
         number, en_text = en[rid]
@@ -202,9 +202,9 @@ def ui_rows(en_path, sv_path):
         if not en_text.strip():
             problem = "the English text is empty"
         elif not sv_text.strip():
-            problem = "the Swedish text is empty"
+            problem = "the Finnish text is empty"
         else:
-            problem = check_text(en_text, "the English text") or check_text(sv_text, "the Swedish text")
+            problem = check_text(en_text, "the English text") or check_text(sv_text, "the Finnish text")
         if problem:
             rejected.append((en_path, number, rid, problem))
             continue
@@ -226,7 +226,7 @@ def collect(kind, inputs, sv):
     rows, rejected = [], []
     if kind == "ui":
         if len(inputs) != 1 or not sv:
-            raise MergeError("ui needs exactly one --input (English file) and --sv (Swedish file)")
+            raise MergeError("ui needs exactly one --input (English file) and --fi (Finnish file)")
         en_path = input_files(inputs[0], kind)[0]
         if not os.path.isfile(sv):
             raise MergeError(f"input not found: {sv}")
@@ -337,12 +337,12 @@ def merge(kind, inputs, sv, data_dir, dry_run, overwrite):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(
-        description="Insert new approved translation rows into Data/*.lua (see the module docstring).")
+        description="Insert new approved translation rows into Data/fiFI/*.lua (see the module docstring).")
     ap.add_argument("kind", choices=sorted(KINDS) + list(NO_RUNTIME_TABLE))
     ap.add_argument("--input", action="append", required=True, metavar="PATH",
                     help="TSV file or directory of batch outputs (repeatable except for ui)")
-    ap.add_argument("--sv", metavar="FILE", help="ui only: the Swedish file (id<TAB>sv)")
-    ap.add_argument("--data-dir", default=os.path.join(ROOT, "Data"), help="directory with the Data files")
+    ap.add_argument("--fi", "--sv", dest="sv", metavar="FILE", help="ui only: the Finnish file (id<TAB>sv)")
+    ap.add_argument("--data-dir", default=os.path.join(ROOT, "Data", "fiFI"), help="directory with the Data files")
     ap.add_argument("--dry-run", action="store_true", help="report only; write nothing")
     ap.add_argument("--overwrite", action="store_true",
                     help="replace existing entries instead of skipping them (deliberate corrections only)")

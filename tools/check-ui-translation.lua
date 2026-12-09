@@ -1,16 +1,6 @@
--- tools/check-ui-translation.lua — offline-kontroll av ett UI-översättningspar:
---   lua5.1 tools/check-ui-translation.lua <en.tsv> <sv.tsv> [Data/Ui.lua]
---
--- Filerna ligger i arbetskatalogen (utanför repot), t.ex. <arbetskatalog>/ui/dump-<datum>-en.tsv.
--- Laddar den riktiga tabellen i Data/Ui.lua (tredje argumentet pekar annars ut en annan
--- Ui.lua; standard är Data/Ui.lua i reporot, oavsett varifrån verktyget körs), bygger exakt-
--- och formatmatchning som UI.lua gör (Compile/Fill ur Chat.lua) och jämför varje
--- en-rads svar mot sv-filen. Rader där översättningen är oförändrad godtas
--- (brus). Exit 0 = OK, 1 = FEL. Skriver ingenting. Nätverksfri.
---
--- Nya rader förs in i Data/Ui.lua med tools/merge-translation.py ui. Kör den här
--- kontrollen EFTER sammanfogningen: den jämför mot nuvarande Data/Ui.lua, så före den
--- får varje rad "got=()".
+-- Compare an English/Finnish UI TSV pair with the addon's direct UI table.
+--   lua5.1 tools/check-ui-translation.lua <en.tsv> <fi.tsv> [Data/fiFI/Ui.lua]
+-- Run after merging translations. The optional third argument selects a different UI table.
 local function Escape(s)
 	return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
 end
@@ -54,7 +44,7 @@ end
 local function ReadRows(path)
 	local rows = {}
 	for line in io.lines(path) do
-		-- format id[\tarea]\ttext; fält med tabbar är escape:ade (\t)
+		-- Format: id, optional area, text. Tabs within fields are escaped.
 		local fields = {}
 		for f in (line .. "\t"):gmatch("(.-)\t") do
 			fields[#fields + 1] = f
@@ -70,7 +60,7 @@ local function ReadRows(path)
 end
 
 local scriptDir = (arg and arg[0] or ""):match("^(.*[/\\])") or "./"
-local uiPath = arg[3] or (scriptDir .. "../Data/Ui.lua")
+local uiPath = arg[3] or (scriptDir .. "../Data/fiFI/Ui.lua")
 local wps = { L = { ui = {} } }
 assert(loadfile(uiPath))(nil, wps)
 local ui = wps.L.ui
@@ -98,12 +88,12 @@ local function Translate(text)
 	return nil
 end
 
-local usage = "användning: check-ui-translation.lua <en.tsv> <sv.tsv> [Data/Ui.lua]"
+local usage = "Usage: check-ui-translation.lua <en.tsv> <fi.tsv> [Data/fiFI/Ui.lua]"
 local en = ReadRows(arg[1] or error(usage))
 local sv = ReadRows(arg[2] or error(usage))
 local byId = {}
 for _, r in ipairs(sv) do
-	if byId[r.id] then error("dubbelt id i sv-filen: " .. r.id) end
+	if byId[r.id] then error("Duplicate ID in Finnish file: " .. r.id) end
 	byId[r.id] = r.text
 end
 
@@ -111,19 +101,19 @@ local ok, err = 0, 0
 for _, r in ipairs(en) do
 	local want = byId[r.id]
 	if want == nil then
-		print(("FEL: %s saknas i sv-filen (%s)"):format(r.id, r.text))
+		print(("ERROR: %s is missing from the Finnish file (%s)"):format(r.id, r.text))
 		err = err + 1
 	elseif want == r.text then
-		ok = ok + 1 -- medveten oförändrad rad (brus/identisk)
+		ok = ok + 1 -- Intentional unchanged text
 	elseif Translate(r.text) == want then
 		ok = ok + 1
 	else
-		print(("FEL: %s: översättningen matchar ej. en=%q väntat=%q got=%q")
+		print(("ERROR: %s: translation mismatch. en=%q expected=%q got=%q")
 			:format(r.id, r.text, want, Translate(r.text) or "()"))
 		err = err + 1
 	end
 end
-print(("rader: %d (ok: %d, oförändrade: %d, fel: %d)")
+print(("rows: %d (ok: %d, unchanged: %d, errors: %d)")
 	:format(#en, #en - err, ok - (#en - err), err))
-print(err == 0 and "RESULTAT: OK" or "RESULTAT: FEL")
+print(err == 0 and "RESULT: OK" or "RESULT: ERROR")
 os.exit(err == 0 and 0 or 1)

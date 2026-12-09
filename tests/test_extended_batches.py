@@ -24,7 +24,7 @@ def load_script(name, filename):
 def write(path, content):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    path.write_text(content, encoding="utf-8", newline="\n")
     return path
 
 
@@ -104,7 +104,7 @@ class ExtendedBatchTest(unittest.TestCase):
                     text=True,
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertIn("RESULTAT: OK", result.stdout)
+                self.assertIn("RESULT: OK", result.stdout)
 
     def test_pagetext_validator_rejects_lost_tokens(self):
         validator = ROOT / "tools" / "validate-batch.py"
@@ -116,7 +116,7 @@ class ExtendedBatchTest(unittest.TestCase):
             text=True,
         )
         self.assertEqual(result.returncode, 1)
-        self.assertIn("platshallare saknas", result.stdout)
+        self.assertIn("missing placeholders", result.stdout)
 
 
 if __name__ == "__main__":

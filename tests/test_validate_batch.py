@@ -79,7 +79,7 @@ class ValidatorQuestTest(unittest.TestCase):
                          + quests_out(pairs_from(QUESTS_SRC)))
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
-        self.assertIn("RESULTAT: OK", res.stdout)
+        self.assertIn("RESULT: OK", res.stdout)
 
     def test_headers_optional(self):
         src = write_file(self.dir, "src.tsv", QUESTS_SRC.splitlines()[-1] + "\n")
@@ -87,7 +87,7 @@ class ValidatorQuestTest(unittest.TestCase):
                          "93429\tTheir suffering must end. Someone must put them out of their misery.\t\t\t\t\n")
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertNotIn("FEL:", res.stdout)
+        self.assertNotIn("ERROR:", res.stdout)
 
     def test_partial_record_shows_warning_but_exits_zero(self):
         src = write_file(self.dir, "src.tsv", QUESTS_SRC.splitlines()[-1] + "\n")
@@ -95,16 +95,16 @@ class ValidatorQuestTest(unittest.TestCase):
                          "93429\t\t\t\tTheir suffering must end. Someone must put them out of their misery.\t\n")
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertIn("VARNING:", res.stdout)
-        self.assertIn("titeln ar tom", res.stdout)
-        self.assertIn("RESULTAT: OK", res.stdout)
+        self.assertIn("WARNING:", res.stdout)
+        self.assertIn("the title is empty", res.stdout)
+        self.assertIn("RESULT: OK", res.stdout)
     def test_missing_id_is_error_exit_one(self):
         src = write_file(self.dir, "src.tsv", QUESTS_SRC)
         rows = pairs_from(QUESTS_SRC)[:-1]
         dst = write_file(self.dir, "dst.tsv", quests_out(rows))
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("SAKNAS i utdata (1): 93429", res.stdout)
+        self.assertIn("Missing from output (1): 93429", res.stdout)
 
     def test_duplicate_id_is_error(self):
         src = write_file(self.dir, "src.tsv", QUESTS_SRC)
@@ -112,7 +112,7 @@ class ValidatorQuestTest(unittest.TestCase):
         dst = write_file(self.dir, "dst.tsv", quests_out(rows))
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("id 568 forekommer flere ganger", res.stdout)
+        self.assertIn("ID 568 appears more than once", res.stdout)
 
     def test_unexpected_id_is_error(self):
         src = write_file(self.dir, "src.tsv", QUESTS_SRC)
@@ -120,7 +120,7 @@ class ValidatorQuestTest(unittest.TestCase):
                          + "99999\tExtra\t\t\t\t\n")
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("OKANDA id i utdata (1): 99999", res.stdout)
+        self.assertIn("Unknown IDs in output (1): 99999", res.stdout)
 
     def test_wrong_order_is_error(self):
         src = write_file(self.dir, "src.tsv", QUESTS_SRC)
@@ -129,7 +129,7 @@ class ValidatorQuestTest(unittest.TestCase):
         dst = write_file(self.dir, "dst.tsv", quests_out(rows))
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("ordningen avviker vid rad 1", res.stdout)
+        self.assertIn("ID order differs at row 1", res.stdout)
 
     def test_npc_column_counts(self):
         src = write_file(self.dir, "src.tsv",
@@ -141,7 +141,7 @@ class ValidatorQuestTest(unittest.TestCase):
                              "id\tnamn\n3947\tGoblin Shipbuilder\textra kolumn\n14874\tKaru\n")
         res = run_tool(src, dst_bad, "npcs")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("3 kolumner (vantade 2)", res.stdout)
+        self.assertIn("3 columns (expected 2)", res.stdout)
 
     def test_npc_personal_name_marker_silences_warning(self):
         src = write_file(self.dir, "src.tsv", "id\tname\ttitle\n14874\tKaru\tFlight Master\n")
@@ -152,7 +152,7 @@ class ValidatorQuestTest(unittest.TestCase):
         res = subprocess.run([sys.executable, str(SCRIPT), src, dst, "npcs", "--data-dir", data],
                              capture_output=True, text=True)
         self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertIn("RESULTAT: OK (0 varningar)", res.stdout)
+        self.assertIn("RESULT: OK (0 warnings)", res.stdout)
         # Utan markering: samma rad ger varningen.
         empty = os.path.join(self.dir, "Empty")
         os.mkdir(empty)
@@ -160,18 +160,18 @@ class ValidatorQuestTest(unittest.TestCase):
         res = subprocess.run([sys.executable, str(SCRIPT), src, dst, "npcs", "--data-dir", empty],
                              capture_output=True, text=True)
         self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertIn("namnet oforandrat", res.stdout)
+        self.assertIn("the name is unchanged", res.stdout)
 
     def test_quest_output_wrong_column_counts_fail(self):
         src = write_file(self.dir, "src.tsv", QUESTS_SRC.splitlines()[-1] + "\n")
         bad5 = write_file(self.dir, "bad5.tsv", "93429\tTheir suffering must end.\t\t\t\n")
         res = run_tool(src, bad5, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("5 kolumner (vantade 6)", res.stdout)
+        self.assertIn("5 columns (expected 6)", res.stdout)
         bad7 = write_file(self.dir, "bad7.tsv", "93429\ta\tb\tc\td\te\tf\n")
         res = run_tool(src, bad7, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("7 kolumner (vantade 6)", res.stdout)
+        self.assertIn("7 columns (expected 6)", res.stdout)
     def test_blank_line_and_cr_are_errors(self):
         src = write_file(self.dir, "src.tsv", QUESTS_SRC)
         dst = write_file(self.dir, "dst.tsv",
@@ -179,19 +179,19 @@ class ValidatorQuestTest(unittest.TestCase):
                          + "\n93429\tText\t\t\t\t\n")
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("blank rad", res.stdout)
+        self.assertIn("blank line", res.stdout)
         dst_cr = write_file(self.dir, "dst_cr.tsv",
                             quests_out(pairs_from(QUESTS_SRC)).replace("\n", "\r\n"))
         res = run_tool(src, dst_cr, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("CR-tecken", res.stdout)
+        self.assertIn("CR character", res.stdout)
 
     def test_all_fields_empty_is_error(self):
         src = write_file(self.dir, "src.tsv", QUESTS_SRC.splitlines()[-1] + "\n")
         dst = write_file(self.dir, "dst.tsv", "93429\t\t\t\t\t\n")
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("hela raden ar tom", res.stdout)
+        self.assertIn("the entire row is empty", res.stdout)
 
     def test_placeholder_multiset_cases(self):
         token_row = ("1\tLight a $B signal $b fire, $Gman:kvinna; guard of the $2oa $N. "
@@ -208,7 +208,7 @@ class ValidatorQuestTest(unittest.TestCase):
                 dst = write_file(self.dir, "dst.tsv", f"1\t{body.rstrip()}\t\t\t\t\n")
                 res = run_tool(src, dst, "quests")
                 self.assertEqual(res.returncode, 1, res.stdout)
-                self.assertIn("platshallare saknas", res.stdout)
+                self.assertIn("missing placeholders", res.stdout)
         src = write_file(self.dir, "src.tsv", "id\ttext\n" + token_row)
         dst = write_file(self.dir, "dst.tsv", f"1\t{body_full.rstrip()}\t\t\t\t\n")
         res = run_tool(src, dst, "quests")
@@ -228,7 +228,7 @@ class ValidatorQuestTest(unittest.TestCase):
         dst = write_file(self.dir, "dst.tsv", f"{rid}\t{body.rstrip()}$B\t\t\t\t\n")
         res = run_tool(src, dst, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("platshallare tillagda", res.stdout)
+        self.assertIn("added placeholders", res.stdout)
 
     def test_usage_errors_exit_two(self):
         dst = write_file(self.dir, "dst.tsv", "")
@@ -257,7 +257,7 @@ class ValidatorQuestTest(unittest.TestCase):
         dst2 = write_file(self.dir, "dst01b.tsv", quests_out(corrupted_rows))
         res = run_tool(str(src), dst2, "quests")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("platshallare saknas", res.stdout)
+        self.assertIn("missing placeholders", res.stdout)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-tools/select-untranslated.py - steg 2: jamfor cacheinnehallet mot det som
-redan ar oversatt i Data/Quest.lua och Data/Npc.lua, och skriv TSV-filer
-med bara det som saknas.
+Build TSV worklists for cache records missing from the Finnish data.
 
 Usage:
   python3 tools/select-untranslated.py <quest-en.tsv> <creature-en.tsv> --work-dir DIR
@@ -11,10 +9,10 @@ Usage:
       <gameobject-en.tsv> <pagetext-en.tsv> --work-dir DIR
 
   --work-dir  external work directory (required); worklists go to DIR/untranslated/
-  --data-dir  folder with Quest.lua and Npc.lua (default: Data/ in this repository)
+  --data-dir  folder with Quest.lua and Npc.lua (default: Data/fiFI/ in this repository)
 
 What counts as translated is read from the real Data files (the quest table in
-Data/Quest.lua and the npc table in Data/Npc.lua); no TSV export is used.
+Data/fiFI/Quest.lua and the npc table in Data/fiFI/Npc.lua); no TSV export is used.
 
 Outputs (in <work-dir>/untranslated/), one new numbered file per kind per run:
     quests-001.tsv, quests-002.tsv ...        id, text         quests not translated yet
@@ -93,7 +91,7 @@ def write_new(out, prefix, header, rows):
     seen = existing_ids(out, prefix)
     lines = [line for rid, line in rows if rid not in seen]
     if not lines:
-        print(f"inget nytt for {prefix}: ingen fil skapad")
+        print(f"no new rows for {prefix}")
         return None, 0
     os.makedirs(out, exist_ok=True)
     n = 1
@@ -104,27 +102,27 @@ def write_new(out, prefix, header, rows):
         path = os.path.join(out, f"{prefix}-{n:03d}.tsv")
         try:
             # "x" = exclusive create: fails instead of overwriting.
-            fh = open(path, "x", encoding="utf-8")
+            fh = open(path, "x", encoding="utf-8", newline="")
             break
         except FileExistsError:
             n += 1
     with fh:
         fh.write(header)
         fh.writelines(lines)
-    print(f"skapade {path}: {len(lines)} rader")
+    print(f"created {path}: {len(lines)} rows")
     return path, len(lines)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description="Write worklists of the quests, creatures, game objects and page texts "
-                    "that are not yet translated in Data/*.lua.")
+                    "that are not yet translated in Data/fiFI/*.lua.")
     ap.add_argument("caches", nargs="+",
                     help="<quest-en.tsv> <creature-en.tsv> [<gameobject-en.tsv> <pagetext-en.tsv>]")
     ap.add_argument("--work-dir", required=True,
                     help="external work directory; worklists are written to <work-dir>/untranslated/")
-    ap.add_argument("--data-dir", default=os.path.join(ROOT, "Data"),
-                    help="folder with Quest.lua and Npc.lua (default: Data/ of this repository)")
+    ap.add_argument("--data-dir", default=os.path.join(ROOT, "Data", "fiFI"),
+                    help="folder with Quest.lua and Npc.lua (default: Data/fiFI/ of this repository)")
     args = ap.parse_args(argv)
     if len(args.caches) not in (2, 4):
         ap.error("give 2 caches (quest, creature) or 4 (quest, creature, gameobject, pagetext)")
@@ -134,19 +132,19 @@ def main(argv=None):
     npc_lua = os.path.join(args.data_dir, "Npc.lua")
     translated_q = ids_from_lua(quest_lua, "quest")
     translated_n = ids_from_lua(npc_lua, "npc")
-    print(f"{quest_lua}: {len(translated_q)} oversatta quests")
-    print(f"{npc_lua}:   {len(translated_n)} oversatta npc-namn")
+    print(f"{quest_lua}: {len(translated_q)} translated quests")
+    print(f"{npc_lua}:   {len(translated_n)} translated NPC names")
     print(f"worklists go to {out}")
 
     cached_q = read_tsv(quest_tsv, wide=False)
     cached_n = read_tsv(npc_tsv, wide=True)
-    print(f"{quest_tsv}: {len(cached_q)} quests i cachen")
+    print(f"{quest_tsv}: {len(cached_q)} quests in cache")
 
-    # ID-semantik-validering: skall cache-id:natera traden i Data-filerna?
+    # Compare cache IDs with the translated IDs.
     overlap_q = sum(1 for rid, _, _ in cached_q if rid in translated_q)
     overlap_n = sum(1 for rid, _, _ in cached_n if rid in translated_n)
-    print(f"overlapp: {overlap_q} quest-id i bada (validerar id-semantiken)")
-    print(f"overlapp: {overlap_n} npc-id i bada")
+    print(f"overlap: {overlap_q} quest IDs")
+    print(f"overlap: {overlap_n} NPC IDs")
 
     new_q = [(rid, text) for rid, text, _ in cached_q if rid not in translated_q]
     new_n = [(rid, name, extra) for rid, name, extra in cached_n
@@ -156,12 +154,12 @@ def main(argv=None):
               [(rid, f"{rid}\t{clean(text)}\n") for rid, text in new_q])
     write_new(out, "npcs", "id\tname\ttitle\n",
               [(rid, f"{rid}\t{name}\t{extra}\n") for rid, name, extra in new_n])
-    print(f"\nkandidater: {len(new_q)} quests, {len(new_n)} npc-namn utan oversattning")
+    print(f"\ncandidates: {len(new_q)} quests and {len(new_n)} NPC names awaiting translation")
     if new_q:
         rid, text = new_q[0]
-        print(f"forsta: {rid} -> {text[:90]}")
+        print(f"first quest: {rid} -> {text[:90]}")
     if new_n:
-        print(f"forsta npc: {new_n[0]}")
+        print(f"first NPC: {new_n[0]}")
 
     if len(args.caches) == 4:
         gameobject_tsv, pagetext_tsv = args.caches[2:4]

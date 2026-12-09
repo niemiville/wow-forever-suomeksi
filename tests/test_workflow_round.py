@@ -38,9 +38,9 @@ class WorkflowRoundTest(unittest.TestCase):
             repo = root / "repo"                      # stand-in for the repository: must stay clean
             data = repo / "Data"
             data.mkdir(parents=True)
-            (data / "Quest.lua").write_text(HEAD + 'WPS.L.quest = {\n[1]={t="Redan klar"},\n}\n', encoding="utf-8")
-            (data / "Npc.lua").write_text(HEAD + 'WPS.L.npc = {\n[10]="Redan klar",\n}\n', encoding="utf-8")
-            before = {str(p.relative_to(repo)): p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+            (data / "Quest.lua").write_text(HEAD + 'WPS.L.quest = {\n[1]={t="Redan klar"},\n}\n', encoding="utf-8", newline="\n")
+            (data / "Npc.lua").write_text(HEAD + 'WPS.L.npc = {\n[10]="Redan klar",\n}\n', encoding="utf-8", newline="\n")
+            before = {p.relative_to(repo).as_posix(): p.read_bytes() for p in repo.rglob("*") if p.is_file()}
             work = root / "work"
 
             # 1. source: a WDB cache with one translated and two new quests
@@ -52,7 +52,7 @@ class WorkflowRoundTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             quest_cache = work / "cache" / "questcache-en.tsv"
             creature_cache = root / "creaturecache-en.tsv"
-            creature_cache.write_text("id\tname\ttitle\n10\tDone\t\n11\tWolf Scout\tHunter\n", encoding="utf-8")
+            creature_cache.write_text("id\tname\ttitle\n10\tDone\t\n11\tWolf Scout\tHunter\n", encoding="utf-8", newline="\n")
 
             # 2. select what is missing from Data/*.lua
             r = run("select-untranslated.py", quest_cache, creature_cache, "--work-dir", work, "--data-dir", data, cwd=repo)
@@ -77,8 +77,8 @@ class WorkflowRoundTest(unittest.TestCase):
                     rows.append("2\tVargjakt\tDöda vargarna.\tGå och döda 5 vargar, $N.$B$BÅtervänd när du är klar.\\r\\n\\r\\nSnart.\t\tBra jobbat, $N.")
                 else:
                     rows.append(f'{rid}\tTitel\t\tText med "citat" och C:\\dir.\t\t')
-            (out / "quests-batch-01-sv.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
-            (out / "npcs-batch-01-sv.tsv").write_text("id\tnamn\n11\tVargspejare\n", encoding="utf-8")
+            (out / "quests-batch-01-sv.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+            (out / "npcs-batch-01-sv.tsv").write_text("id\tnamn\n11\tVargspejare\n", encoding="utf-8", newline="\n")
             r = run("validate-batch.py", src, out / "quests-batch-01-sv.tsv", "quests", cwd=repo)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
@@ -98,9 +98,9 @@ class WorkflowRoundTest(unittest.TestCase):
             self.assertIn('[11]="Vargspejare",', (data / "Npc.lua").read_text(encoding="utf-8"))
 
             # 6. nothing but the two data files changed; no translation/ and no Extra file anywhere
-            after = {str(p.relative_to(repo)): p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+            after = {p.relative_to(repo).as_posix(): p.read_bytes() for p in repo.rglob("*") if p.is_file()}
             self.assertEqual(sorted(after), sorted(before))
-            self.assertEqual([k for k in after if after[k] != before[k]], ["Data/Npc.lua", "Data/Quest.lua"])
+            self.assertEqual(sorted(k for k in after if after[k] != before[k]), ["Data/Npc.lua", "Data/Quest.lua"])
             self.assertFalse(any("translation" in k or "Extra" in k for k in after))
             self.assertFalse((repo / "translation").exists())
             self.assertTrue((work / "cache").is_dir() and (work / "batches").is_dir() and (work / "out").is_dir())

@@ -65,8 +65,8 @@ class SegmentationToolTest(unittest.TestCase):
         seg = write_file(self.dir, "seg.tsv", SEG_OK)
         res = run_tool(src, seg, review=os.path.join(self.dir, "rev.tsv"))
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
-        self.assertIn("RESULTAT: OK", res.stdout)
-        self.assertIn("ingen review-fil behovdes", res.stdout)
+        self.assertIn("RESULT: OK", res.stdout)
+        self.assertIn("no review file needed", res.stdout)
         self.assertFalse(os.path.exists(os.path.join(self.dir, "rev.tsv")))
 
     def test_documented_leading_whitespace_normalization(self):
@@ -75,8 +75,8 @@ class SegmentationToolTest(unittest.TestCase):
                          "62036\tWANTED: Stonesplitter Rock\tRockjaw raid our herds.\t\t\tTake 4 Rocks as proof.\n")
         res = run_tool(src, seg)
         self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertIn("RESULTAT: OK", res.stdout)
-        self.assertIn("ruttade till granskning: 0", res.stdout)
+        self.assertIn("RESULT: OK", res.stdout)
+        self.assertIn("sent for review: 0", res.stdout)
 
     def test_empty_title_row_routed_to_review(self):
         src = write_file(self.dir, "src.tsv", SRC.splitlines()[-1] + "\n")
@@ -84,10 +84,10 @@ class SegmentationToolTest(unittest.TestCase):
                          "62036\t\tWANTED: Stonesplitter RockRockjaw raid our herds.Take 4 Rocks as proof.\t\t\t\n")
         res = run_tool(src, seg)
         self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertIn("ruttade till granskning: 1", res.stdout)
+        self.assertIn("sent for review: 1", res.stdout)
         review = os.path.join(os.path.dirname(src), "review", "src-en-review.tsv")
         with open(review, encoding="utf-8") as fh:
-            self.assertIn("titeln ar tom", fh.read())
+            self.assertIn("the title is empty", fh.read())
     def test_concat_mismatch_is_error_and_routed(self):
         src = write_file(self.dir, "src.tsv", SRC.splitlines()[1] + "\n")
         seg = write_file(self.dir, "seg.tsv",
@@ -95,7 +95,7 @@ class SegmentationToolTest(unittest.TestCase):
                          "Throm'ka, $c!$b$bReport back to me.\t\t\t\n")
         res = run_tool(src, seg)
         self.assertEqual(res.returncode, 1)
-        self.assertIn("sammanfogningen stammer inte", res.stdout)
+        self.assertIn("the fields do not reconstruct", res.stdout)
         review = os.path.join(os.path.dirname(src), "review", "src-en-review.tsv")
         self.assertTrue(os.path.exists(review))
         with open(review, encoding="utf-8") as fh:
@@ -113,11 +113,11 @@ class SegmentationToolTest(unittest.TestCase):
         seg = write_file(self.dir, "seg.tsv", SEG_OK.splitlines()[0] + "\n")
         res = run_tool(src, seg)
         self.assertEqual(res.returncode, 1)
-        self.assertIn("SAKNAS i segmentering", res.stdout)
+        self.assertIn("Missing from segmented output", res.stdout)
         seg2 = write_file(self.dir, "seg2.tsv", SEG_OK + "9999\tX\t\t\t\t\n")
         res = run_tool(src, seg2)
         self.assertEqual(res.returncode, 1)
-        self.assertIn("OKANDA id", res.stdout)
+        self.assertIn("Unknown IDs", res.stdout)
         seg3 = write_file(self.dir, "seg3.tsv",
                           "id\ttitle\tobjectives\tdescription\tprogress\treward\n" + SEG_OK)
         res = run_tool(src, seg3)
@@ -128,7 +128,7 @@ class SegmentationToolTest(unittest.TestCase):
         seg = write_file(self.dir, "seg.tsv", SEG_OK.splitlines()[0] + "\n\n" + "\n".join(SEG_OK.splitlines()[1:]) + "\n")
         res = run_tool(src, seg)
         self.assertEqual(res.returncode, 1)
-        self.assertIn("blank rad", res.stdout)
+        self.assertIn("blank line", res.stdout)
 
     def test_fragment_rows_routed_to_review(self):
         src = write_file(self.dir, "src.tsv",
@@ -140,7 +140,7 @@ class SegmentationToolTest(unittest.TestCase):
                          "97539\t\t$C, bring me some from the spiders.\t\t\t\n")
         res = run_tool(src, seg)
         self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertIn("ruttade till granskning: 2", res.stdout)
+        self.assertIn("sent for review: 2", res.stdout)
         review = os.path.join(os.path.dirname(src), "review", "src-en-review.tsv")
         self.assertTrue(os.path.exists(review))
         with open(review, encoding="utf-8") as fh:
@@ -159,14 +159,14 @@ class SegmentationToolTest(unittest.TestCase):
             lines = fh.read().splitlines()
         self.assertEqual(len(lines), 2)
         self.assertIn("kalla", lines[0])
-        self.assertIn("titeln ar tom", lines[1])
+        self.assertIn("the title is empty", lines[1])
 
     def test_column_count_is_error(self):
         src = write_file(self.dir, "src.tsv", SRC.splitlines()[1] + "\n")
         seg = write_file(self.dir, "seg.tsv", "568\ttitle only five columns\t\t\t\n")
         res = run_tool(src, seg)
         self.assertEqual(res.returncode, 1)
-        self.assertIn("5 kolumner (vantade 6)", res.stdout)
+        self.assertIn("5 columns (expected 6)", res.stdout)
 
     def test_fragment_roundtrip_routes_only_incomplete_row(self):
         segmented = (
@@ -193,11 +193,11 @@ class SegmentationToolTest(unittest.TestCase):
         seg = write_file(self.dir, "seg14.tsv", segmented)
         res = run_tool(str(src), seg, review=os.path.join(self.dir, "rev14.tsv"))
         self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertIn("RESULTAT: OK", res.stdout)
+        self.assertIn("RESULT: OK", res.stdout)
         with open(os.path.join(self.dir, "rev14.tsv"), encoding="utf-8") as fh:
             body = fh.read()
         self.assertIn("98070", body)
-        self.assertIn("titeln ar tom", body)
+        self.assertIn("the title is empty", body)
         self.assertNotIn("1482\tThe Corrupter\t", body)
         self.assertNotIn("639\tSigil of Strom\t", body)
 

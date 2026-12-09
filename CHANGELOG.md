@@ -1,8 +1,11 @@
-# Ändringslogg
+# Muutosloki · Changelog
 
-Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-ikuisesti-suomeksi.toc`.
-Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
-Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
+Kunkin version otsikko vastaa TOC-tiedoston versionumeroa. Julkaisutyönkulku käyttää kyseisen kohdan tekstiä julkaisutietoina.
+
+## 0.4.42
+
+- Suomenkielinen ja englanninkielinen README sekä uusi Suomen lippuun perustuva lisäosan kuvake.
+- Suomennoshaarasta poistettu käytöstä jäänyt ruotsinkielinen käännösaineisto.
 
 ## 0.4.41
 
@@ -212,17 +215,3 @@ Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättni
 
 - Mulgoren ja taurendruidin ensimmäinen suomennoserä.
 - Suomenkielinen tehtäväseuranta, kartan tekstikentät, alueotsikot, loitsupalkki ja asetukset.
-
-## 1.5.0
-
-### Nytt
-- 330 nya uppdrag och 165 nya NPC-namn översatta.
-- Länkar till föremål i systemmeddelanden (t.ex. loot) visar svenska namn.
-- Spelarens ras och klass visas på svenska i tooltips.
-- Tränardialoger översatta, t.ex. "I would like to train." och Dual Talent Specialization.
-- Välj vilken tangent som visar engelsk originaltext i tooltips: Alt, Ctrl, Shift eller av (`/wps tangent`).
-
-### Rättat
-- Dialogval överlappar inte längre när den svenska texten radbryts.
-- Tooltips i yrkesfönstret flimrar inte längre.
-- Terminologi: Stalker = smygjägare, Skjold = Sköld, spelarguild = guild.

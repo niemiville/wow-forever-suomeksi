@@ -43,11 +43,11 @@ class MergeTestCase(unittest.TestCase):
         self.data.mkdir(parents=True)
         self.work = Path(self.tmp.name) / "work"
         self.work.mkdir()
-        (self.data / "Quest.lua").write_text(QUEST, encoding="utf-8")
-        (self.data / "Npc.lua").write_text(NPC, encoding="utf-8")
-        (self.data / "Ui.lua").write_text(UI, encoding="utf-8")
-        (self.addon / "Core.lua").write_text(CORE, encoding="utf-8")
-        (self.addon / "wow-ikuisesti-suomeksi.toc").write_text(TOC, encoding="utf-8")
+        (self.data / "Quest.lua").write_text(QUEST, encoding="utf-8", newline="\n")
+        (self.data / "Npc.lua").write_text(NPC, encoding="utf-8", newline="\n")
+        (self.data / "Ui.lua").write_text(UI, encoding="utf-8", newline="\n")
+        (self.addon / "Core.lua").write_text(CORE, encoding="utf-8", newline="\n")
+        (self.addon / "wow-ikuisesti-suomeksi.toc").write_text(TOC, encoding="utf-8", newline="\n")
 
     def tsv(self, name, text):
         path = self.work / name
@@ -65,7 +65,7 @@ class MergeTestCase(unittest.TestCase):
         return (self.data / name).read_text(encoding="utf-8")
 
     def snapshot(self):
-        return {str(p.relative_to(self.addon)): p.read_bytes() for p in self.addon.rglob("*") if p.is_file()}
+        return {p.relative_to(self.addon).as_posix(): p.read_bytes() for p in self.addon.rglob("*") if p.is_file()}
 
     def dump(self):
         out = subprocess.run([LUA, str(DUMP), str(self.addon)], capture_output=True, check=True).stdout
@@ -273,7 +273,7 @@ class RejectionTest(MergeTestCase):
         self.assertIn("added: 1   skipped (already in Npc.lua): 0   rejected: 1", result.stdout)
 
     def test_unparseable_target_is_never_touched(self):
-        (self.data / "Npc.lua").write_text(HEAD + 'WPS.L.npc = {\n[3]=weird,\n}\n', encoding="utf-8")
+        (self.data / "Npc.lua").write_text(HEAD + 'WPS.L.npc = {\n[3]=weird,\n}\n', encoding="utf-8", newline="\n")
         self.assertAborted("npcs", "n.tsv", "5\tNy\n", "Npc.lua:4:")
 
     def test_types_without_a_runtime_table_are_refused(self):

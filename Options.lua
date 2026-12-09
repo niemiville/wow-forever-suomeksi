@@ -1,4 +1,4 @@
--- Inställningar: /wis och en panel under Alternativ > AddOns.
+-- Slash commands and the settings panel.
 
 local _, WPS = ...
 
@@ -31,10 +31,10 @@ local function Diag()
 	table.sort(names)
 	for _, name in ipairs(names) do
 		local state = WPS.hooks[name]
-		local label = state == "väntar" and "|cffffff00ODOTTAA|r" or state and "|cff00ff00OK|r     " or "|cffff4444PUUTTUU|r"
+		local label = state == "pending" and "|cffffff00ODOTTAA|r" or state and "|cff00ff00OK|r     " or "|cffff4444PUUTTUU|r"
 		WPS.Print(("  %s %s"):format(label, name))
 	end
-	if WPS.hooks["QuestLog ScrollBox"] == "väntar" then
+	if WPS.hooks["QuestLog ScrollBox"] == "pending" then
 		WPS.Print("  (Tehtävälista kytkeytyy käyttöön, kun avaat kartan)")
 	end
 	if WPS.scrollBoxPath then WPS.Print("  ScrollBox:", WPS.scrollBoxPath) end
@@ -42,9 +42,7 @@ local function Diag()
 end
 
 ---------------------------------------------------------------------------
--- /wis fel: spelaren rapporterar en översättning som blev fel i spelet.
--- Sparar det som senast visades (WPS.last) med kommentaren i WISDB.reports.
--- Spelaren skickar SavedVariables/wow-ikuisesti-suomeksi.lua som GitHub Issue (se CONTRIBUTING.md); underhållaren rättar översättningen.
+-- /wis palaute records the last displayed translations and the player’s comment in WISDB.reports.
 ---------------------------------------------------------------------------
 
 local function CopyTable(t)
@@ -75,7 +73,7 @@ end
 local function Report(comment)
 	WPS.db.reports = WPS.db.reports or {}
 	local now, last = time(), {}
-	-- Bara det som visats de senaste fem minuterna; äldre är troligen inte det som avses.
+	-- Only report text shown within the last five minutes.
 	for slot, d in pairs(WPS.last) do
 		if d.at and now - d.at <= 300 then last[slot] = CopyTable(d) end
 	end
@@ -180,8 +178,7 @@ local function BuildPanel()
 		y = y - 38
 	end
 
-	-- Tangenten som visar engelskan i tooltips medan den hålls, på en rad (panelen är nästan full).
-	-- "Allt på/av" rör den inte.
+	-- The tooltip modifier setting is independent of the enable and disable all controls.
 	local keyHead = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	keyHead:SetPoint("TOPLEFT", 16, y - 7)
 	keyHead:SetText("Työkaluvihjeet englanniksi:")
@@ -227,8 +224,7 @@ WPS.OnLogin(function()
 	pcall(BuildPanel)
 end)
 
--- /wis dump: samla engelska gränssnittstexter som syns just nu (se UI.lua,
--- WPS.UIDump). Material för en uppdateringsrunda; hamnar i WISDB.uiDump.
+-- /wis dump collects visible English interface text in WISDB.uiDump.
 local function Dump(arg)
 	if not WPS.UIDump then
 		WPS.Print("Tekstien kerääminen ei ole käytettävissä tässä versiossa.")
@@ -240,7 +236,7 @@ end
 SLASH_WIS1 = "/wis"
 SlashCmdList.WIS = function(msg)
 	if not WPS.db then return end
-	-- /wis fel behåller kommentarens versaler, därför före lower().
+	-- Read the report before lowercasing command arguments to preserve the comment.
 	local first, rest = (msg or ""):match("^%s*(%S+)%s*(.-)%s*$")
 	if first and first:lower() == "palaute" then return Feedback(rest) end
 	local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(%S*)")
@@ -257,7 +253,7 @@ SlashCmdList.WIS = function(msg)
 	elseif cmd == "diag" then
 		Diag()
 	elseif cmd == "näppäin" or cmd == "key" then
-		-- Tangenten som visar engelskan i tooltips: /wis tangent alt|ctrl|shift|av
+		-- Tooltip modifier: /wis näppäin alt|ctrl|shift|off.
 		local choice = ({ alt = "ALT", ctrl = "CTRL", shift = "SHIFT", off = "NONE", none = "NONE" })[arg]
 		if choice then
 			WPS.db.origKey = choice
@@ -269,7 +265,7 @@ SlashCmdList.WIS = function(msg)
 	elseif cmd == "dump" then
 		Dump(arg)
 	elseif cmd == "tipdebug" then
-		-- Tooltiploggen (Tooltips.lua) till WISDB.tipLog. on rensar den gamla loggen.
+		-- Enabling the tooltip debug log clears the previous log.
 		if arg == "on" then
 			WPS.db.tipDebug, WPS.db.tipLog = true, {}
 			WPS.Print("tipdebug: |cff00ff00päällä|r (loki tyhjennetty). Pidä osoitinta virheen kohdalla hetki. Kirjoita sitten /reload tallentaaksesi lokin.")

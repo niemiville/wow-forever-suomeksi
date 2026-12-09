@@ -79,7 +79,7 @@ class CombineWdbTest(WorkDirCase):
         out = self.work / "cache" / "questcache-en.tsv"
         self.assertTrue(out.exists())
         self.assertIn(str(out), first.stdout)
-        out.write_text("EDITED\n", encoding="utf-8")
+        out.write_text("EDITED\n", encoding="utf-8", newline="\n")
         again = run("combine-wdb.py", folder, "--work-dir", self.work, cwd=self.cwd)
         self.assertNotEqual(again.returncode, 0)
         self.assertIn("refusing to overwrite", again.stderr)
@@ -123,7 +123,7 @@ class SelectAndBatchTest(WorkDirCase):
     def test_selector_never_overwrites_and_only_lists_new_ids_in_the_next_file(self):
         self.select()
         first = (self.work / "untranslated" / "quests-001.tsv").read_bytes()
-        self.quests.write_text("id\ttext\n2\tNew one\n3\tNew two\n4\tNewer\n", encoding="utf-8")
+        self.quests.write_text("id\ttext\n2\tNew one\n3\tNew two\n4\tNewer\n", encoding="utf-8", newline="\n")
         self.select()
         self.assertEqual((self.work / "untranslated" / "quests-001.tsv").read_bytes(), first)
         self.assertEqual((self.work / "untranslated" / "quests-002.tsv").read_text(encoding="utf-8"),
@@ -132,7 +132,7 @@ class SelectAndBatchTest(WorkDirCase):
     def test_selector_needs_a_work_dir_and_fails_on_unknown_data_syntax(self):
         result = run("select-untranslated.py", self.quests, self.npcs, "--data-dir", self.data, cwd=self.cwd)
         self.assertEqual(result.returncode, 2)
-        (self.data / "Quest.lua").write_text("local _, WPS = ...\nWPS.L.quest = {\n[1]=oops,\n}\n", encoding="utf-8")
+        (self.data / "Quest.lua").write_text("local _, WPS = ...\nWPS.L.quest = {\n[1]=oops,\n}\n", encoding="utf-8", newline="\n")
         with self.assertRaises(Exception) as cm:
             load("select_untranslated", "select-untranslated.py").main(
                 [str(self.quests), str(self.npcs), "--work-dir", str(self.work), "--data-dir", str(self.data)])
@@ -145,7 +145,7 @@ class SelectAndBatchTest(WorkDirCase):
         self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
         batch = self.work / "batches" / "quests-batch-01.tsv"
         self.assertEqual(batch.read_text(encoding="utf-8"), "id\ttext\n2\tNew one\n3\tNew two\n")
-        batch.write_text("TRANSLATOR WAS HERE\n", encoding="utf-8")
+        batch.write_text("TRANSLATOR WAS HERE\n", encoding="utf-8", newline="\n")
         again = run("make-batches.py", "--work-dir", self.work, cwd=self.cwd)
         self.assertEqual(again.returncode, 1)
         self.assertIn("already exist", again.stderr)
@@ -162,10 +162,10 @@ class SelectAndBatchTest(WorkDirCase):
 
 
 class ParseUidumpTest(WorkDirCase):
-    SAVED = ('WPSDB = {\n["uiDump"] = {\n'
+    SAVED = ('WISDB = {\n["uiDump"] = {\n'
              '["New Window"] = "Frame",\n'
-             '["Acceptera"] = "Frame",\n'
-             '["Skräp"] = "Frame",\n'
+             '["Hyväksy"] = "Frame",\n'
+             '["Hylkää"] = "Frame",\n'
              '["Tooltip noise"] = "GameTooltip",\n'
              '["Two\\nLines"] = "Frame",\n'
              '},\n}\n')
@@ -174,18 +174,16 @@ class ParseUidumpTest(WorkDirCase):
         super().setUp()
         self.repo = self.root / "repo"
         head = "local _, WPS = ...\n"
-        self.write(self.repo / "Data" / "Ui.lua", head + 'WPS.L.ui = {\n["Accept"]="Acceptera",\n}\n')
-        self.write(self.repo / "Data" / "Glossary.lua", head + 'WPS.L.names_general = {\n["Horde"]="Horden",\n}\n')
-        self.saved = self.write(self.root / "wow_pa_svenska.lua", self.SAVED)
+        self.write(self.repo / "Data" / "fiFI" / "Ui.lua", head + 'WPS.L.ui = {\n["Accept"]="Hyväksy",\n}\n')
+        self.write(self.repo / "Data" / "fiFI" / "GlobalStrings.lua", head + 'WPS.L.ui_globals = {\n["CANCEL"]="Hylkää",\n}\n')
+        self.saved = self.write(self.root / "wow-ikuisesti-suomeksi.lua", self.SAVED)
 
-    def test_extracts_untranslated_texts_to_the_given_file_and_reads_ui_and_glossary(self):
+    def test_extracts_untranslated_texts_to_the_given_file_and_reads_ui_and_global_strings(self):
         out = self.work / "ui" / "dump-en.tsv"
         result = run("parse-uidump.py", self.saved, "-o", out, "--repo", self.repo, cwd=self.cwd)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         rows = out.read_text(encoding="utf-8").splitlines()
         self.assertEqual(rows[0], "id\tarea\ten")
-        # The dump holds what the game displayed: "Acceptera" is a Swedish value already in Ui.lua,
-        # "Skräp" contains å/ä/ö so it is taken for Swedish, and the GameTooltip entry is noise
         self.assertEqual([r.split("\t")[2] for r in rows[1:]], ["New Window", "Two\\nLines"])
         self.assertNothingInCwd()
 
@@ -202,7 +200,7 @@ class ParseUidumpTest(WorkDirCase):
         out = self.work / "dump-real.tsv"
         result = run("parse-uidump.py", self.saved, "-o", out, cwd=self.cwd)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertNotIn("Acceptera", out.read_text(encoding="utf-8"))   # a Swedish value in the real Data/Ui.lua
+        self.assertNotIn("Hyväksy", out.read_text(encoding="utf-8"))
 
 
 @unittest.skipUnless(LUA, "lua5.1 is not installed; check-ui-translation.lua cannot run")
@@ -213,21 +211,21 @@ class CheckUiTranslationTest(WorkDirCase):
 
     def test_checks_a_pair_against_the_given_ui_file(self):
         ui = self.write(self.root / "Ui.lua",
-                        'local _, WPS = ...\nWPS.L.ui = {\n["Accept"]="Acceptera",\n["Level %d"]="Nivå %d",\n}\n')
+                        'local _, WPS = ...\nWPS.L.ui = {\n["Accept"]="Hyväksy",\n["Level %d"]="Taso %d",\n}\n')
         en = self.write(self.work / "en.tsv", "id\tarea\ten\n001\tF\tAccept\n002\tF\tLevel 7\n")
-        good = self.write(self.work / "sv-good.tsv", "id\tsv\n001\tAcceptera\n002\tNivå 7\n")
-        bad = self.write(self.work / "sv-bad.tsv", "id\tsv\n001\tGodkänn\n002\tNivå 7\n")
+        good = self.write(self.work / "sv-good.tsv", "id\tsv\n001\tHyväksy\n002\tTaso 7\n")
+        bad = self.write(self.work / "sv-bad.tsv", "id\tsv\n001\tHyväksy väärin\n002\tTaso 7\n")
         ok = self.lua(en, good, ui)
         self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
-        self.assertIn("RESULTAT: OK", ok.stdout)
+        self.assertIn("RESULT: OK", ok.stdout)
         nok = self.lua(en, bad, ui)
         self.assertEqual(nok.returncode, 1)
-        self.assertIn("FEL: 001", nok.stdout)
+        self.assertIn("ERROR: 001", nok.stdout)
         self.assertNothingInCwd()
 
     def test_defaults_to_the_data_ui_file_of_the_repository_from_any_directory(self):
         en = self.write(self.work / "en.tsv", "id\tarea\ten\n001\tF\tAccept\n")
-        sv = self.write(self.work / "sv.tsv", "id\tsv\n001\tAcceptera\n")
+        sv = self.write(self.work / "sv.tsv", "id\tsv\n001\tHyväksy\n")
         result = self.lua(en, sv)             # cwd is an unrelated directory
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

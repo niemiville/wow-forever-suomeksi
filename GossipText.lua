@@ -1,6 +1,5 @@
--- NPC-dialog: gossipfönstrets hälsning och alternativ, samt questgivarnas hälsning (QUEST_GREETING).
--- Texterna slås upp på samma nyckel som collectorn sparar: "<längd>_<djb2 i hex>" av texten
--- med spelarens namn ersatt av $N. Bara efterhand-ändring av FontStrings, inga ersatta funktioner.
+-- Translate NPC greetings, options, and QUEST_GREETING text through FontString hooks.
+-- Dialogue keys use the normalized text length and djb2 hash, with the player name replaced by $N.
 
 local _, WPS = ...
 local isSecret = issecretvalue or function() return false end
@@ -17,7 +16,7 @@ local function EscapePattern(s)
 	return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
 end
 
--- Texten som den visas -> texten som nyckeln räknas på (\r\n -> \n, spelarens namn -> $N).
+-- Normalize CRLF to LF and replace the player name with $N before hashing.
 local function Normalize(text)
 	local norm = text:gsub("\r\n", "\n")
 	local name = UnitName("player")
@@ -29,7 +28,7 @@ local function Compact(text)
 	return text:gsub("%s+", " "):match("^%s*(.-)%s*$")
 end
 
--- Engelsk text som den visas -> svensk text, eller nil.
+-- Look up the Finnish translation for the displayed source.
 local function Lookup(text)
 	if type(text) ~= "string" or isSecret(text) or text == "" then return end
 	local source = Normalize(text)
@@ -49,8 +48,7 @@ local function Lookup(text)
 	return sv and WPS.Expand(sv)
 end
 
--- FontString -> { en, sv } för den översättning vi själva satte senast. Gör Translate idempotent
--- (samma rad kan passera både Setup-hooken och genomgången) och låter /wps fel visa engelskan.
+-- Track the last translation on each FontString to handle overlapping hooks and retain the source for reports.
 local done = setmetatable({}, { __mode = "k" })
 
 local function Translate(fs)
@@ -69,8 +67,7 @@ end
 
 local seen -- rader i det fönster som visas just nu, för /wps fel
 
--- Dialograder som saknar översättning samlas i WPSDB.gossipMissing (nyckel -> engelsk text med $N),
--- så att de kan översättas i nästa omgång. Följer med SavedVariables-filen, som /wps fel.
+-- Save untranslated dialogue in WISDB.gossipMissing for review, with the player name replaced by $N.
 local MISSING_MAX = 500
 
 local function RememberMissing(key, norm)
@@ -84,7 +81,7 @@ local function RememberMissing(key, norm)
 	if n < MISSING_MAX then t[key] = norm end
 end
 
--- collect = false för rader som inte är dialog (uppdragstitlar i gossiplistan).
+-- Disable collection when translating a quest title instead of dialogue.
 local function Note(fs, collect)
 	if not (seen and fs and fs.GetText) then return end
 	local en, sv = fs:GetText(), nil
@@ -98,7 +95,7 @@ local function Note(fs, collect)
 	end
 end
 
--- Uppdragsknappar i gossiplistan (tillgängliga/pågående uppdrag) är inte dialog.
+-- Quest buttons in the dialogue list use quest titles.
 local function IsQuestRow(row)
 	local ok, data = pcall(function() return row.GetElementData and row:GetElementData() end)
 	local t = ok and type(data) == "table" and data.buttonType
@@ -106,13 +103,11 @@ local function IsQuestRow(row)
 end
 
 ---------------------------------------------------------------------------
--- Gossipfönstret (retail-likt: rader i en ScrollBox)
+-- Dialogue in the ScrollBox layout
 --
--- ScrollBoxen räknar ut varje rads höjd i förväg (ElementExtentCalculator i GossipFrameShared.lua)
--- med en dold mätknapp och mätram, och placerar raderna efter de höjderna. Översätter vi först när
--- raden visas blir en svensk text som bryts på två rader högre än sin plats och överlappar nästa
--- alternativ (issue #9). Därför översätts texten redan i Setup, som både mätningen och raderna går
--- igenom, och hälsningens mättext hookas så att även den mäts på svenska.
+-- The ScrollBox measures each row with hidden widgets before placement. Translate in Setup, which runs
+-- for both measurement and display, and hook the shared greeting measure. This accounts for Finnish
+-- line wrapping and keeps dialogue rows from overlapping.
 ---------------------------------------------------------------------------
 
 local function GossipBox()
@@ -120,7 +115,7 @@ local function GossipBox()
 	return panel and panel.ScrollBox
 end
 
--- Alternativknapp: efter Blizzards Setup (SetText + Resize). Ny text kräver ny höjd.
+-- Resize the choice button after changing the value set by Blizzard’s Setup.
 local function AfterOptionSetup(button)
 	if not WPS.On("gossip") then return end
 	local fs = button.GetFontString and button:GetFontString()
@@ -130,7 +125,7 @@ local function AfterOptionSetup(button)
 	if fs:GetText() ~= before and button.Resize then button:Resize() end
 end
 
--- Hälsningsram: Setup sätter ramens höjd efter textens höjd.
+-- The greeting frame derives its height from the text during Setup.
 local function AfterGreetingSetup(frame)
 	if not WPS.On("gossip") then return end
 	local fs = frame.GreetingText
@@ -140,8 +135,7 @@ local function AfterGreetingSetup(frame)
 	if fs:GetText() ~= before then frame:SetHeight(fs:GetHeight()) end
 end
 
--- Mixinerna kopieras in i knapparna när de skapas, och det sker först när ett gossipfönster öppnas.
--- Hooken måste därför sitta på mixinen redan när filen laddas, inte vid inloggning.
+-- Install the hooks on the mixins at load time, before they are copied to dialogue buttons.
 if GossipOptionButtonMixin and GossipOptionButtonMixin.Setup then
 	hooksecurefunc(GossipOptionButtonMixin, "Setup", AfterOptionSetup)
 end
@@ -149,8 +143,8 @@ if GossipGreetingTextMixin and GossipGreetingTextMixin.Setup then
 	hooksecurefunc(GossipGreetingTextMixin, "Setup", AfterGreetingSetup)
 end
 
--- Hälsningens höjd mäts med GreetingText:SetText på en delad ram (inte via Setup). Den ramen
--- skapas vid första gossipfönstret och nås via raddatan; hooka dess SetText en gång.
+-- The greeting height calculation uses GreetingText:SetText on a shared frame.
+-- Hook that frame once after finding it through the row data.
 local measureHooked = setmetatable({}, { __mode = "k" })
 
 local function HookMeasureText(fs)
@@ -163,10 +157,10 @@ local function HookMeasureText(fs)
 end
 
 local function TranslateRow(row)
-	-- Reserv om Setup-hookarna inte finns i den här klienten.
+	-- Fallback for clients without the Setup hooks.
 	Translate(row.GreetingText)
 	Note(row.GreetingText)
-	-- Alternativknappar: texten ligger på knappen själv eller i en FontString.
+	-- A choice button can hold its text directly or in a FontString.
 	local fs = row.GetFontString and row:GetFontString()
 	if fs then
 		local before = fs:GetText()
@@ -183,7 +177,7 @@ end
 local function ApplyGossip()
 	if not WPS.On("gossip") then return end
 	local box = GossipBox()
-	-- Första gången mättexten hookas har höjderna redan räknats på engelska: räkna om en gång.
+	-- Recalculate heights once after hooking the measuring text for the first time.
 	if box and box.ForEachElementData and box.Rebuild then
 		local hooked = false
 		pcall(box.ForEachElementData, box, function(data)
@@ -198,7 +192,7 @@ local function ApplyGossip()
 	if box and box.ForEachFrame then
 		box:ForEachFrame(function(row) pcall(TranslateRow, row) end)
 	end
-	-- Äldre layout
+	-- Legacy layout
 	Translate(GossipGreetingText)
 	Note(GossipGreetingText)
 	WPS.Remember("gossip", { npc = UnitName("npc"), lines = seen })
@@ -220,10 +214,10 @@ WPS.OnLogin(function()
 	f:RegisterEvent("GOSSIP_SHOW")
 	f:RegisterEvent("QUEST_GREETING")
 	f:SetScript("OnEvent", function(_, event)
-		-- Vänta en bildruta så att Blizzard hunnit fylla fönstret.
+		-- Wait a frame for the client to populate the window.
 		C_Timer.After(0, event == "GOSSIP_SHOW" and ApplyGossip or ApplyGreeting)
 	end)
-	WPS.hooks["Gossip-händelser"] = true
+	WPS.hooks["Gossip events"] = true
 	WPS.hooks["Gossip Setup"] = GossipOptionButtonMixin and GossipOptionButtonMixin.Setup and true or false
 
 	local box = GossipBox()

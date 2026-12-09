@@ -1,1 +1,2 @@
 Data/**/*.lua text eol=lf
+tests/fixtures/*.tsv text eol=lf

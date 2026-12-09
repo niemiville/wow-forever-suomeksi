@@ -38,8 +38,7 @@ def main():
         if not (catalogs / folder).is_dir():
             parser.error(f"Catalog category missing: {catalogs / folder}")
 
-    data = ROOT / "Data"
-    finnish = data / "fiFI"
+    finnish = ROOT / "Data" / "fiFI"
     groups = (
         ("quests", "Quest", "quest", (("Quest titles", "title", "t"), ("Quest descriptions", "description", "d"))),
         ("spells", "Spell", "spell", (("Spell names", "name", "n"), ("Spell descriptions", "description", "d"))),
@@ -54,10 +53,8 @@ def main():
             ids = {key for key, values in english.items() if values.get(field)}
             covered = {key for key, value in translated.items() if value.get(target)} if target else set(translated)
             output(label, ids, covered)
-    reference_ui = set(lua_table(data / "Ui.lua", "ui").keys())
-    target_ui = set(lua_table(finnish / "Ui.lua", "ui").keys())
-    output("UI strings shared with the Swedish base", reference_ui, target_ui)
-    print(f"Finnish general UI strings in total: {len(target_ui)}")
+    for label, file, table in (("UI strings", "Ui", "ui"), ("GlobalStrings", "GlobalStrings", "ui_globals")):
+        print(f"Finnish {label} in total: {len(lua_table(finnish / f'{file}.lua', table))}")
 
 
 if __name__ == "__main__":

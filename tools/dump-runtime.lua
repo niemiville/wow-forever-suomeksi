@@ -1,28 +1,15 @@
--- Dumpar allt som addonet laddar in i WPS.L till en deterministisk TSV på stdout.
+-- Export the loaded WPS.L catalogs as deterministic TSV to stdout.
+--   lua5.1 tools/dump-runtime.lua [addon-directory] > dump.tsv
 --
---   lua5.1 tools/dump-runtime.lua [addon-katalog] > dump.tsv
---
--- Datafilerna laddas i samma ordning som i .toc (bara rader som börjar med Data\),
--- och varje fil anropas som WoW gör: chunk(addonnamn, WPS). Core.lua kan inte köras
--- utanför spelet; därför läses bara raden "WPS.L = { ... }" ur den och körs här, så att
--- startvärdet aldrig kan glida isär från det riktiga.
---
--- Kolumner (tabbseparerade), en rad per värde:
---   tabell  nyckeltyp  nyckel  fält  värdetyp  värde
--- nyckeltyp är "n" (tal) eller "s" (sträng): [123] och ["123"] är olika nycklar.
--- fält är "=" när posten själv är ett skalärt värde (t.ex. Npc: [3]="Köttätare"),
--- annars fältnamnet (t.ex. t, o, d i Quest). Ligger ett fält i en tabell (Quest: l={"..."})
--- skrivs det l[1], l[2], ... eller l["namn"]; djupare nästling avvisas. värdetyp är
--- "s", "n" eller "b" ("t" med tomt värde markerar en tom tabell).
--- Värdet är exakt det Lua läste in: \ \t \n \r och övriga styrtecken (samt 0x7f) skrivs
--- som \\ \t \n \r respektive \xHH, så en riktig radbrytning (\n) och de två tecknen
--- backslash+n (\\n) går att skilja åt. Bytes >= 0x80 (UTF-8) skrivs oförändrade.
--- Raderna sorteras bytevis: tabellnamn, tal före strängar, nyckel, fält.
---
--- Skriver bara till stdout. Avslutar med fel (kod 1) om något oväntat hittas, så att
--- en dump aldrig tyst utelämnar data.
+-- Use Core.lua's WPS.L initializer and load data files in TOC order.
+-- Columns: table, key type, key, field, value type, value.
+-- Key types are n (number) and s (string). The field is = for a scalar entry,
+-- or a field name such as a quest's t or l[1] for a structured entry.
+-- Value types are s, n, b, and t (an empty table). Escape backslashes, tabs,
+-- line breaks, and control characters. Keep UTF-8 bytes intact.
+-- Sort by table, key type (numbers first), key, and field.
 
-os.setlocale("C") -- bytevis jämförelse av strängar, oberoende av miljön
+os.setlocale("C") -- Sort strings bytewise regardless of host locale.
 
 local function fail(msg)
 	io.stderr:write("dump-runtime: ", msg, "\n")
@@ -31,7 +18,7 @@ end
 
 local function readfile(path)
 	local fh, err = io.open(path, "rb")
-	if not fh then fail("kan inte läsa " .. path .. ": " .. tostring(err)) end
+	if not fh then fail("cannot read " .. path .. ": " .. tostring(err)) end
 	local s = fh:read("*a")
 	fh:close()
 	return s
@@ -45,15 +32,15 @@ if not root then
 end
 root = root:gsub("[/\\]+$", "")
 
--- WPS.L-startvärdet ur Core.lua
+-- Read the WPS.L initializer from Core.lua.
 local core = readfile(root .. "/Core.lua")
 local init = core:match("\nWPS%.L%s*=%s*(%b{})")
-if not init then fail("hittar ingen rad 'WPS.L = { ... }' i Core.lua") end
+if not init then fail("cannot find the WPS.L initializer in Core.lua") end
 local initFn, initErr = loadstring("return " .. init)
-if not initFn then fail("kan inte tolka WPS.L-startvärdet: " .. tostring(initErr)) end
+if not initFn then fail("cannot parse the WPS.L initializer: " .. tostring(initErr)) end
 local WPS = { L = initFn() }
 
--- Datafiler i .toc-ordning
+-- Data files in TOC order.
 local files = {}
 local addon = "wow-ikuisesti-suomeksi"
 local toc = readfile(root .. "/" .. addon .. ".toc")
@@ -63,17 +50,17 @@ for line in toc:gmatch("[^\n]+") do
 		files[#files + 1] = line:gsub("\\", "/")
 	end
 end
-if #files == 0 then fail("inga Data\\*.lua-rader i .toc") end
+if #files == 0 then fail("no data files in the TOC") end
 
 for _, rel in ipairs(files) do
 	local chunk, err = loadfile(root .. "/" .. rel)
-	if not chunk then fail("syntaxfel i " .. rel .. ": " .. tostring(err)) end
+	if not chunk then fail("syntax error in " .. rel .. ": " .. tostring(err)) end
 	local ok, runErr = pcall(chunk, addon, WPS)
-	if not ok then fail("fel vid körning av " .. rel .. ": " .. tostring(runErr)) end
+	if not ok then fail("error while loading " .. rel .. ": " .. tostring(runErr)) end
 end
 
 for k in pairs(WPS) do
-	if k ~= "L" then fail("datafilerna satte WPS." .. tostring(k) .. ", som dumpen inte täcker") end
+	if k ~= "L" then fail("a catalog assigned WPS." .. tostring(k) .. ", which is outside the dump") end
 end
 
 local function esc(s)
@@ -96,17 +83,17 @@ local function value(v, where)
 	if t == "string" then return "s", esc(v) end
 	if t == "number" then return "n", fmtnum(v) end
 	if t == "boolean" then return "b", tostring(v) end
-	fail("oväntad värdetyp " .. t .. " vid " .. where)
+	fail("unexpected value type " .. t .. " at " .. where)
 end
 
 local function keyinfo(k, where)
 	local t = type(k)
 	if t == "number" then return "n", fmtnum(k) end
 	if t == "string" then return "s", esc(k) end
-	fail("oväntad nyckeltyp " .. t .. " vid " .. where)
+	fail("unexpected key type " .. t .. " at " .. where)
 end
 
--- sorteringsnyckel: tal före strängar, tal numeriskt, strängar bytevis
+-- Sort numbers before strings.
 local function less(a, b)
 	local ta, tb = type(a), type(b)
 	if ta ~= tb then return ta == "number" end
@@ -128,19 +115,19 @@ end
 
 for _, tname in ipairs(sortedkeys(WPS.L)) do
 	local tbl = WPS.L[tname]
-	if type(tname) ~= "string" then fail("WPS.L har icke-strängnyckel") end
-	if type(tbl) ~= "table" then fail("WPS.L." .. tname .. " är inte en tabell") end
+	if type(tname) ~= "string" then fail("WPS.L has a non-string key") end
+	if type(tbl) ~= "table" then fail("WPS.L." .. tname .. " is not a table") end
 	for _, key in ipairs(sortedkeys(tbl)) do
 		local where = "WPS.L." .. tname .. "[" .. tostring(key) .. "]"
 		local kt, ks = keyinfo(key, where)
 		local entry = tbl[key]
 		if type(entry) == "table" then
-			if next(entry) == nil then emit(tname, kt, ks, "{}", "t", "") end -- tom post syns ändå
+			if next(entry) == nil then emit(tname, kt, ks, "{}", "t", "") end -- Include empty entries.
 			for _, field in ipairs(sortedkeys(entry)) do
-				if type(field) ~= "string" then fail("fält med icke-strängnamn vid " .. where) end
+				if type(field) ~= "string" then fail("non-string field name at " .. where) end
 				local fv = entry[field]
 				if type(fv) == "table" then
-					-- en nivå till (Quest: l={"spårrad", ...}); fältet skrivs l[1], l[2], ...
+					-- Flatten a nested field such as the quest tracker lines into l[1], l[2], etc.
 					if next(fv) == nil then emit(tname, kt, ks, esc(field), "t", "") end
 					for _, sub in ipairs(sortedkeys(fv)) do
 						local swhere = where .. "." .. field .. "[" .. tostring(sub) .. "]"

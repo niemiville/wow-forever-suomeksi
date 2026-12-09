@@ -1,13 +1,11 @@
--- Castbars, namn på enhetsramar/namnplattor och zonnamn.
--- Bara HookScript/hooksecurefunc. Vi skriver om text i FontStrings efter att Blizzard satt den;
--- FontStrings är inte skyddade, så det påverkar inte secure-kod.
--- Allt körs i pcall: klienten kan lämna ut "hemliga" värden (t.ex. i instanser).
+-- Translate cast bars, unit names, nameplates, and zones with post-hooks on client UI text.
+-- Protect calls with pcall because the client can return restricted values.
 
 local _, WPS = ...
 
 local isSecret = issecretvalue or function() return false end
 
--- Castbaren visar en pågående handling: castbar-formen (c, t.ex. "Flår") går före namnet (n, "Flåning").
+-- Prefer the cast bar form (c) over the spell name (n) for an action in progress.
 local function CastName(id)
 	local t = id and WPS.L.spell[id]
 	return t and (t.c or t.n)
@@ -30,8 +28,7 @@ local function BarText(bar)
 	return bar.Text or bar.text or (bar.GetName and bar:GetName() and _G[bar:GetName() .. "Text"])
 end
 
--- Läser vad enheten kastar just nu och byter bara texten om den är det engelska
--- spellnamnet, så att "Interrupted"/"Failed" och andra addons text lämnas i fred.
+-- Replace the English spell name when it matches the active cast. Preserve failure messages and addon text.
 local function UpdateBar(bar)
 	if not WPS.On("spell") then return end
 	local unit = bar.unit
@@ -127,7 +124,7 @@ local function UpdatePlateTitle(unit)
 end
 
 ---------------------------------------------------------------------------
--- Namn på målram, fokus och namnplattor
+-- Target, focus, and nameplate labels
 ---------------------------------------------------------------------------
 
 local function UpdateUnitName(frame)
@@ -142,7 +139,7 @@ end
 local function UpdateTargetNames()
 	for _, f in ipairs({ TargetFrame, FocusFrame, TargetFrameToT, FocusFrameToT }) do
 		if f then
-			-- Retail-lik ram: namnet ligger djupare än f.name.
+			-- Some client layouts nest the name below the frame.
 			local content = f.TargetFrameContent and f.TargetFrameContent.TargetFrameContentMain
 			local fs = f.name or (content and content.Name)
 			if fs and f.unit then pcall(UpdateUnitName, { unit = f.unit, name = fs }) end
@@ -151,7 +148,7 @@ local function UpdateTargetNames()
 end
 
 ---------------------------------------------------------------------------
--- Zonnamn (stor text vid områdesbyte, minikartan)
+-- Zone banner and minimap labels
 ---------------------------------------------------------------------------
 
 local busy, hookedZones = {}, {}
@@ -168,7 +165,7 @@ local function HookZoneString(fs, label)
 		end
 	end)
 	WPS.hooks["Zonnamn: " .. label] = true
-	-- Texten kan redan vara satt innan vi hann koppla in oss.
+	-- The client may already have set the label before the hook was installed.
 	local current = fs:GetText()
 	if current then fs:SetText(current) end
 	return true

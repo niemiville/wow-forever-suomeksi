@@ -1,28 +1,24 @@
--- Systemmeddelanden i chatten: byte, anseende, erfarenhet, pengar, quests, färdigheter m.m.
--- Använder ChatFrame_AddMessageEventFilter, Blizzards avsedda väg för att skriva om
--- chattrader. Ingen Blizzard-funktion ersätts och ingen secure kod körs, alltså ingen taint.
+-- Translate system chat such as loot, reputation, experience, money, quests, and skills.
+-- Use the client-provided ChatFrame_AddMessageEventFilter.
 --
--- Mönstren byggs vid inloggning från klientens egna globala strängar (LOOT_ITEM_SELF osv.),
--- så de matchar exakt det klienten skriver. Saknas en sträng i klienten hoppas den över.
--- Föremålslänkar ([Copper Ore]) i systemmeddelanden får svenskt namn via föremålets id. Ändrad
--- länktext skulle annars följa med när man shift-klickar länken in i chattrutan, och en länk vars
--- namn inte stämmer med föremålet går inte att skicka. Därför byts länken tillbaka till originalet
--- direkt efter att den infogats (AfterInsertLink). Andra länktyper och spelares egna rader lämnas orörda.
+-- Compile patterns at login from the client strings used to format events, such as LOOT_ITEM_SELF.
+-- Item links show their Finnish names by ID. When shift-clicked into chat, restore the original
+-- link after insertion so that the client accepts it. Preserve other link types and player messages.
 
 local _, WPS = ...
 
--- {n} = argument nummer n i den engelska formatsträngen.
+-- {n} refers to argument n of the English format string.
 local TEMPLATES = WPS.L.chat
 local WORDS = WPS.L.chatWords
 local MONEY = WPS.L.chatMoney
 local TIME = WPS.L.chatTime
 
--- Uppdragstitlar i meddelanden ("Quest accepted: X"): leta upp questen i loggen.
+-- Look up the quest in the log to translate a title in a system message.
 local QUEST_ARGS = {
 	ERR_QUEST_ACCEPTED_S = 1, ERR_QUEST_COMPLETE_S = 1, ERR_QUEST_FAILED_S = 1,
 	ERR_QUEST_ABANDONED_S = 1, ERR_QUEST_PUSH_ONQUEST_TO_RECIPIENT_S = 2,
 }
-local questTitles = {} -- engelsk titel -> quest-ID, fylls på när loggen läses
+local questTitles = {} -- Index quest IDs by English title as the log is read.
 
 local function RememberQuestLog()
 	if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo) then return end
@@ -41,15 +37,14 @@ local function QuestTitle(title)
 end
 
 ---------------------------------------------------------------------------
--- Föremålslänkar
+-- Item links
 ---------------------------------------------------------------------------
 
-local linkOriginal = {} -- "|Hitem:...|h[svenska]|h" -> "|Hitem:...|h[English]|h"
+local linkOriginal = {} -- Keep the original text for each translated link.
 local linksSafe = false -- sätts när infognings-hooken sitter; utan den lämnas länkarna orörda
 
--- Svenskt namn för föremålet i en länk, eller nil. Länkens fält efter id:t är
--- enchant:gem1:gem2:gem3:gem4:suffix; med slumpad ändelse ("of the Bear") stämmer inte
--- grundnamnet, så då används bara ett exakt namnuppslag på hela den engelska texten.
+-- Resolve the Finnish item name. The fields after the ID are enchant, gems, and suffix.
+-- Items with random suffixes use an exact lookup of the full English display name.
 local function ItemLinkName(id, params, en)
 	if not WPS.On("item") then return end
 	local fields = {}
@@ -71,13 +66,12 @@ local function TranslateLinks(s)
 	end))
 end
 
--- Svensk länk -> originallänken (för text som är på väg att skickas).
+-- Restore original links before sending the message.
 local function RestoreLinks(text)
 	return (text:gsub("|Hitem:[^|]*|h%[[^%]]*%]|h", function(link) return linkOriginal[link] end))
 end
 
--- Shift-klick på en länk i chatten infogar den visade (svenska) länken i den aktiva chattrutan.
--- Byt tillbaka den direkt, annars kan meddelandet inte skickas.
+-- Shift-click inserts the displayed link into chat. Restore its original text immediately.
 local function AfterInsertLink(text)
 	if type(text) ~= "string" or not text:find("|Hitem:", 1, true) or RestoreLinks(text) == text then return end
 	local getActive = (ChatFrameUtil and ChatFrameUtil.GetActiveWindow) or ChatEdit_GetActiveWindow
@@ -89,7 +83,7 @@ local function AfterInsertLink(text)
 end
 
 local function Word(s)
-	if s:find("|H", 1, true) then return TranslateLinks(s) end -- bara föremålslänkar översätts
+	if s:find("|H", 1, true) then return TranslateLinks(s) end -- Translate item links only.
 	local direct = WPS.Name(s) or WORDS[s]
 	if direct then return direct end
 	s = s:gsub("(%d+) (%a+)", function(n, unit)
@@ -100,14 +94,14 @@ local function Word(s)
 end
 
 ---------------------------------------------------------------------------
--- Formatsträng -> Lua-mönster
+-- Compile a format string into a Lua pattern.
 ---------------------------------------------------------------------------
 
 local function Escape(s)
 	return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
 end
 
--- Returnerar mönster, argumentnummer per fångst, antal bokstavliga tecken (för sortering).
+-- Return the pattern, argument index for each capture, and number of literal characters.
 local function Compile(fmt)
 	local pat, order, literal, pos, seq = { "^" }, {}, 0, 1, 0
 	while true do
@@ -131,7 +125,7 @@ local function Compile(fmt)
 	return table.concat(pat), order, literal
 end
 
--- UI.lua använder samma kompilator för gränssnittets formatsträngar ("Sida %d/%d").
+-- UI.lua shares this compiler for interface formats like "Sivu %d/%d".
 WPS.CompileFormat = Compile
 
 local rules = {}
@@ -150,7 +144,7 @@ local function BuildRules()
 			end
 		end
 	end
-	-- Mest specifika mönstret först, så att t.ex. "%s: %d/%d" inte äter allt.
+	-- Try the most specific pattern first so generic formats cannot hide specific ones.
 	table.sort(rules, function(a, b) return a.literal > b.literal end)
 end
 
@@ -175,7 +169,7 @@ end
 
 local isSecret = issecretvalue or function() return false end
 
--- Samma meddelande filtreras en gång per chattfönster; spara senaste resultatet.
+-- Cache the last result because each chat window filters the same message.
 local lastIn, lastOut
 
 local function SystemFilter(_, _, msg, ...)
@@ -183,7 +177,7 @@ local function SystemFilter(_, _, msg, ...)
 	if msg ~= lastIn then
 		local ok, out = pcall(Translate, msg)
 		lastIn, lastOut = msg, ok and out or nil
-		pcall(function() -- för /wps fel; får aldrig störa chatten
+		pcall(function() -- Record feedback context without interrupting chat.
 			local recent = WPS.last.chat and WPS.last.chat.lines or {}
 			table.insert(recent, 1, { en = msg, sv = lastOut })
 			recent[6] = nil
@@ -194,7 +188,7 @@ local function SystemFilter(_, _, msg, ...)
 	return false, msg, ...
 end
 
--- Vanliga varelse-emotes. Klienten sätter in namnet i %s när raden visas.
+-- Common creature emotes. The client fills in the name when displaying the message.
 local EMOTES = {
 	["%s attempts to run away in fear!"] = "%s yrittää paeta kauhuissaan!",
 	["%s goes into a frenzy!"] = "%s joutuu raivon valtaan!",
@@ -204,7 +198,7 @@ local EMOTES = {
 	["%s flees in terror!"] = "%s pakenee paniikissa!",
 }
 
--- NPC-repliker: byt talarens namn mot det svenska via NPC-ID:t i GUID:en (arg 12).
+-- Look up the NPC speaker using the ID in the GUID (argument 12).
 local function NpcFilter(_, _, msg, author, ...)
 	if not WPS.On("npc") then return false, msg, author, ... end
 	if type(msg) == "string" and not isSecret(msg) and EMOTES[msg] then msg = EMOTES[msg] end
@@ -241,8 +235,7 @@ WPS.OnLogin(function()
 	for _, e in ipairs(SYSTEM_EVENTS) do ChatFrame_AddMessageEventFilter(e, SystemFilter) end
 	for _, e in ipairs(NPC_EVENTS) do ChatFrame_AddMessageEventFilter(e, NpcFilter) end
 
-	-- Shift-klick-infogning: ChatFrameUtil.InsertLink i nya klienter, ChatEdit_InsertLink i äldre
-	-- (där är den andra ett alias som pekar på originalet, så båda hookas).
+	-- Hook shift-click insertion through both the current API and its older alias.
 	local insertHooked = false
 	if ChatFrameUtil and type(ChatFrameUtil.InsertLink) == "function" then
 		insertHooked = pcall(hooksecurefunc, ChatFrameUtil, "InsertLink", AfterInsertLink) or insertHooked

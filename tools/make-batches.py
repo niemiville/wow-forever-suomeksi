@@ -1,28 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-tools/make-batches.py - delar upp de okoversatta TSV-filerna i
-klistra-in-tanke-omgangar (for den som oversatter: agent eller manniska).
+"""Split numbered TSV worklists into batches for translation.
 
-Indata: alla numrerade worklistor i <work-dir>/untranslated/, t.ex.
-  quests-001.tsv, quests-002.tsv ... (lasta i nummerordning)
-Filerna andras aldrig. Nya worklistor laggs till av select-untranslated.py.
-
-Anvandning:  python3 tools/make-batches.py --work-dir DIR [--force]
-
-  --work-dir  external work directory (required): reads DIR/untranslated/,
-              writes DIR/batches/. Nothing is written inside the repository
-              unless DIR points there.
-  --force     overwrite batch files that already exist. Without it the tool
-              stops before writing anything: a batch number can change when a
-              new worklist is added, and a finished batch must not be replaced
-              by different rows.
-
-Skapar i <work-dir>/batches/:
-  quests-batch-01.tsv ... (10 rader per omgang)
-  npcs-batch-01.tsv ...   (150 rader per omgang)
-  gameobjects-batch-01.tsv ... (150 rader per omgang, om worklistan finns)
-  pagetext-batch-01.tsv ... (10 rader per omgang, om worklistan finns)
+Usage: python tools/make-batches.py --work-dir DIR [--force]
+Read DIR/untranslated and write DIR/batches. Batch sizes are 10 for quests
+and pages and 150 for NPCs and objects. Existing batches are preserved
+unless --force is given.
 """
 import argparse
 import os
@@ -63,7 +46,7 @@ def write_batches(out, rows, header, prefix, size):
     paths = batch_paths(out, prefix, rows, size)
     for i, path in enumerate(paths):
         chunk = rows[i * size:(i + 1) * size]
-        with open(path, "w", encoding="utf-8") as fh:
+        with open(path, "w", encoding="utf-8", newline="") as fh:
             fh.write(header + "\n")
             fh.write("\n".join(chunk) + "\n")
     return len(paths)
@@ -89,9 +72,9 @@ def main(argv=None):
         sources = numbered_files(untranslated, prefix)
         if not sources:
             if optional:
-                print(f"{prefix}: ingen worklista, hoppar over")
+                print(f"{prefix}: no worklist, skipping")
             else:
-                print(f"{prefix}: ingen worklista i {untranslated}")
+                print(f"{prefix}: no worklist in {untranslated}")
             continue
         rows = read_rows(sources)
         plan.append((prefix, header, size, rows))
@@ -99,14 +82,14 @@ def main(argv=None):
         clash = [p for prefix, _h, size, rows in plan for p in batch_paths(out, prefix, rows, size)
                  if os.path.exists(p)]
         if clash:
-            print(f"FEL: {len(clash)} batch file(s) already exist, e.g. {clash[0]}", file=sys.stderr)
+            print(f"ERROR: {len(clash)} batch file(s) already exist, e.g. {clash[0]}", file=sys.stderr)
             print("Nothing written. Use --force to overwrite, or move the old batches away.", file=sys.stderr)
             return 1
     if plan:
         os.makedirs(out, exist_ok=True)
     for prefix, header, size, rows in plan:
         count = write_batches(out, rows, header, prefix, size)
-        print(f"{prefix}: {len(rows)} rader -> {count} batcher om {size} i {out}/{prefix}-batch-XX.tsv")
+        print(f"{prefix}: {len(rows)} rows -> {count} batches of up to {size} in {out}/{prefix}-batch-XX.tsv")
     return 0
 
 

@@ -201,7 +201,7 @@ def tsv_mode(data, outpath):
             rows.append(row)
         else:
             skipped += 1
-    with open(outpath, "w", encoding="utf-8") as fh:
+    with open(outpath, "w", encoding="utf-8", newline="") as fh:
         fh.write(headers[magic] + "\n")
         for rid, a, b in rows:
             a = a.replace("\t", " ").replace("\r", "\\r").replace("\n", "\\n")

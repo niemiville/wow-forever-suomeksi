@@ -1,40 +1,27 @@
-# Release: runs when a pull request is merged into main.
-#
-# Job "github-release":
-#   1. Reads "## Version:" from wow-ikuisesti-suomeksi.toc.
-#   2. Stops quietly if the tag v<version> already exists (version not bumped).
-#   3. Builds WoWIkuisestiSuomeksi-<version>.zip.
-#   4. Creates the GitHub release v<version> with the zip attached.
-#
-# Job "curseforge" (after github-release):
-#   Downloads the zip and the release notes from the GitHub release and uploads
-#   them to CurseForge. If only this job fails, use "Re-run failed jobs" in the
-#   Actions tab: the GitHub release is not touched again. A version that is
-#   already on GitHub can also be uploaded by hand: Actions -> Release ->
-#   "Run workflow", enter the version (e.g. 1.5.0). Check CurseForge first so
-#   the same version is not uploaded twice.
-#
-# The changelog (Swedish) is the "## <version>" section of CHANGELOG.md, written
-# in the pull request. The workflow fails before releasing anything if it is missing.
-#
-# Settings needed, in the repository environment "Curseforge":
-#   Secret   CURSEFORGE_API_TOKEN   token from https://authors.curseforge.com/account/api-tokens
-#   Variable CURSEFORGE_PROJECT_ID  numeric project id (shown on the CurseForge project page)
+# Run manually for a new GitHub release or to upload a GitHub release to CurseForge.
+# The Curseforge environment supplies CURSEFORGE_API_TOKEN and CURSEFORGE_PROJECT_ID.
 
 name: Release
 
 on:
-  pull_request:
-    types: [closed]
-    branches: [main]
   workflow_dispatch:
     inputs:
-      version:
-        description: "Version already released on GitHub to upload to CurseForge (e.g. 1.5.0)"
+      target:
+        description: "Where to release"
+        type: choice
         required: true
+        default: github
+        options:
+          - github
+          - github-and-curseforge
+          - curseforge-only
+      version:
+        description: "Existing GitHub release version (required for curseforge-only)"
+        type: string
+        required: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
@@ -49,7 +36,9 @@ env:
 
 jobs:
   github-release:
-    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
+    if: inputs.target != 'curseforge-only'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -57,15 +46,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
 
       - name: Read version from .toc
         id: version
         run: |
           version=$(sed -n 's/^## Version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$ADDON_DIR.toc" | head -n1 | tr -d '\r')
-          if [ -z "$version" ]; then
-            echo "::error::No '## Version:' line in $ADDON_DIR.toc"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Missing or invalid '## Version:' line in $ADDON_DIR.toc"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -108,7 +96,7 @@ jobs:
           git archive HEAD --prefix="$ADDON_DIR/" | tar -x -C "$tmp"
           (cd "$tmp" && zip -rq "$GITHUB_WORKSPACE/$NAME.zip" \
             "$ADDON_DIR/$ADDON_DIR.toc" "$ADDON_DIR/"*.lua "$ADDON_DIR/Bindings.xml" \
-            "$ADDON_DIR/LICENSE" "$ADDON_DIR/README.md" "$ADDON_DIR/Data/fiFI")
+            "$ADDON_DIR/LICENSE" "$ADDON_DIR/README.md" "$ADDON_DIR/Data/fiFI" "$ADDON_DIR/assets")
           unzip -l "$NAME.zip"
 
       - name: Create GitHub release
@@ -119,7 +107,7 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
           NAME: ${{ steps.version.outputs.name }}
-          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          SHA: ${{ github.sha }}
         run: |
           gh release create "$TAG" "$NAME.zip" \
             --target "$SHA" \
@@ -130,11 +118,10 @@ jobs:
   curseforge:
     needs: github-release
     environment: Curseforge
-    # Runs after a new GitHub release, or by hand (workflow_dispatch) for an existing one.
     if: >-
       !cancelled() && (
-        github.event_name == 'workflow_dispatch' ||
-        (needs.github-release.result == 'success' && needs.github-release.outputs.released == 'true')
+        inputs.target == 'curseforge-only' ||
+        (inputs.target == 'github-and-curseforge' && needs.github-release.result == 'success' && needs.github-release.outputs.released == 'true')
       )
     runs-on: ubuntu-latest
     steps:
@@ -142,9 +129,13 @@ jobs:
         id: fetch
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || needs.github-release.outputs.version }}
+          VERSION: ${{ inputs.target == 'curseforge-only' && inputs.version || needs.github-release.outputs.version }}
         run: |
           VERSION="${VERSION#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Enter a GitHub release version such as 0.4.42."
+            exit 1
+          fi
           name="$ZIP_PREFIX-$VERSION"
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$name.zip"
           gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json body --jq .body | tr -d '\r' > changelog.md

@@ -1,21 +1,12 @@
--- Gränssnittet: högerklicksmenyer på porträtt, rollfigurspanelen, inställningarna, spelmenyn,
--- kartan, spellboken och yrkesfönstret.
---
--- WPS.L.ui (Data/Ui.lua) är engelsk text -> svensk text. Texterna byts EFTER att Blizzard har satt
--- dem: SetText på en FontString är inte skyddat, så inget taint följer med till Blizzards kod.
--- De globala strängarna (SET_FOCUS ...) skrivs aldrig över; det skulle smitta skyddad kod som läser dem.
---
--- Menyer: Menu.ModifyMenu, Blizzards väg för addons att ändra menyer. Varje rad får en initializer
---   som byter texten på knappen när menyn ritas.
--- Fönster: medan ett fönster är öppet gås dess synliga texter igenom några gånger i sekunden. Listor
---   i ScrollBox återanvänder sina rader när man rullar eller byter kategori, så en enstaka genomgång
---   vid OnShow räcker inte.
+-- Translate visible text in menus, character panels, settings, the map, the spellbook, and professions.
+-- Apply changes after the client sets text. Menus use Menu.ModifyMenu initializers and open panels
+-- are scanned periodically because ScrollBox rows are reused.
 
 local _, WPS = ...
 
 local isSecret = issecretvalue or function() return false end
 
-local exact = {}   -- engelska -> svenska
+local exact = {}   -- English text to Finnish text
 local formats = {} -- { pat, order, sv, literal } för texter med %s/%d
 local globalExact = {}
 local globalFormats = {}
@@ -60,8 +51,8 @@ local function BuildMaps()
 	for _, group in pairs(globalFormats) do table.sort(group, BySpecificity) end
 end
 
--- Fyller i den svenska formatsträngen med fångsterna. %1$s pekar ut argument; annars i tur och ordning.
--- Fångsterna sätts in som text, så "46.4" (koordinat i ett %d-fält) blir inte avrundat eller fel.
+-- Fill the Finnish format with captured values in positional or sequential order.
+-- Keep captures as text to preserve coordinates such as 46.4.
 local function Fill(fmt, args)
 	local seq = 0
 	return (fmt:gsub("%%(%d*)(%$?)[%-%.%d]*([sdfi%%])", function(num, dollar, conv)
@@ -71,8 +62,7 @@ local function Fill(fmt, args)
 	end))
 end
 
--- Namn utan id: spells i spellboken, items i yrkes- och bytesfönstret, zoner på kartan, NPC:er.
--- Uppdragstexter (titel, mål, målrad "#/# X") ligger i qtext.
+-- Some spell, item, zone, and NPC names are available only as text. qtext holds quest strings.
 local function QText(text)
 	return WPS.On("quest") and WPS.L.qtext[text] or nil
 end
@@ -83,8 +73,7 @@ end
 
 local Translate
 
--- "Rogue, Druid" (argument i "Classes: %s"): översätts del för del, men bara om alla delar har en
--- översättning. Annars lämnas listan orörd hellre än att blanda språk.
+-- Translate class lists if every entry can be resolved.
 local function TranslateList(text, depth)
 	if not text:find(", ", 1, true) then return nil end
 	local out = {}
@@ -96,7 +85,7 @@ local function TranslateList(text, depth)
 	return table.concat(out, ", ")
 end
 
--- Rutan "Avstånd i meter": "30 yd" blir "27 m" (WPS.Meters i Core.lua).
+-- Convert distances such as "30 yd" when the metres setting is enabled.
 local function ToMeters(s)
 	return (s:gsub("(%d[%d%.]*) yd", function(n)
 		local m = WPS.Meters(n)
@@ -124,13 +113,13 @@ end
 local function TranslatePlain(text, depth)
 	local sv = Name(text)
 	if sv then return sv end
-	-- "Movement Speed:" byggs av STAT_FORMAT ("%s:") och etiketten.
+	-- The client builds labels such as "Movement Speed:" using STAT_FORMAT.
 	local base = text:match("^(.-):$")
 	if base and base ~= "" then
 		sv = Name(base)
 		if sv then return sv .. ":" end
 	end
-	-- Uppdragstitel med nivå och gruppstorlek framför: "[3] [29] Razormaw Needling", "[25+] WANTED: X".
+	-- Keep level and group-size prefixes on quest titles.
 	local prefix, title = "", text
 	while true do
 		local p, r = title:match("^(%[[^%]]*%]%s*)(.+)$")
@@ -153,7 +142,7 @@ local function TranslatePlain(text, depth)
 			return (zones[left] or left) .. separator .. (zones[right] or right)
 		end
 	end
-	-- Målrad och yrkesrad med räknare: "0/10 Razormaw Incisor", "Leatherworking 102/150".
+	-- Preserve counters in objectives and profession skill lines.
 	local count, rest = text:match("^(%d+/%d+) (.+)$")
 	if count then
 		local line = QText("#/# " .. rest)
@@ -166,7 +155,7 @@ local function TranslatePlain(text, depth)
 		sv = Name(label)
 		if sv then return sv .. " " .. count2 end
 	end
-	-- NPC-titel under namnet: "<Innkeeper>".
+	-- NPC role below the unit name, such as "<Innkeeper>".
 	local npcTitle = text:match("^<(.+)>$")
 	if npcTitle then
 		local titles = WPS.On("npc") and WPS.L.npc_titles
@@ -179,7 +168,7 @@ local function TranslatePlain(text, depth)
 	return MatchFormats(globalFormats[text:sub(1, 1)], text, depth) or MatchFormats(globalFormats[""], text, depth)
 end
 
--- Färgkod runt hela texten ("|cffffd100Stats:|r") behålls.
+-- Preserve a color code wrapped around the complete string.
 function Translate(text, depth)
 	depth = depth or 0
 	if text == "" then return nil end
@@ -193,7 +182,7 @@ function Translate(text, depth)
 	end
 end
 WPS.UITranslate = function(text) return Translate(text, 0) end
--- I tooltips går WPS.L.ui_tooltip före: "Back" är utrustningsplatsen (Rygg), inte knappen (Tillbaka).
+-- Tooltip-specific terms take precedence, including equipment slots such as "Back".
 WPS.UITranslateTooltip = function(text, context)
 	local armor = (context == true or context == "item") and WPS.L.ui_item_armor
 	if armor and armor[text] then return armor[text] end
@@ -220,7 +209,7 @@ local function IsTooltip(frame)
 	return frame and frame.GetObjectType and frame:GetObjectType() == "GameTooltip"
 end
 
--- Sätts när Apply bytt en text; HookGameTooltip läser den för att få tooltipen att mäta om sig.
+-- Record a change so HookGameTooltip can recalculate the tooltip size.
 local textChanged = false
 
 local function Apply(fs)
@@ -253,22 +242,17 @@ local function Apply(fs)
 	end
 end
 
--- Blizzard skriver om många texter vid varje uppdatering (rollfigurspanelen vid varje stats-, aura- och
--- regenhändelse). Genomgången hinner då visa engelskan en stund: det blinkar. Därför får varje
--- FontString som genomgången hittar en efterhand-hook på SetText, så att svenskan sätts direkt efter
--- Blizzards text, innan något ritas. Ticker-genomgången behövs fortfarande för nya rader i listor.
+-- Hook FontString:SetText to translate immediately when the client refreshes text.
+-- The periodic scan still finds newly created rows.
 local hookedFS = setmetatable({}, { __mode = "k" })
 local busy = false
 
--- Item- och spelltooltips översätts i Tooltips.lua (TranslateDataLines). Där ska genomgången inte röra
--- något: den skulle bara kunna översätta andra addons rader, och de ska vara kvar på engelska.
+-- Tooltips.lua handles item and spell lines. Skip those tooltips here to preserve other addons’ text.
 local function Handled(frame)
 	return frame and WPS.tooltipHandled and WPS.tooltipHandled[frame]
 end
 
--- Den valda tangenten (Alt som standard) visar originaltexten i tooltips (Tooltips.lua: Active).
--- Genomgången får inte översätta tillbaka medan den hålls, annars växlar tooltipen mellan engelska
--- och svenska (item_flicker-loggen).
+-- Pause tooltip translation while the original-text modifier is held to avoid flicker.
 local function AltOriginal(frame)
 	return (frame == GameTooltip or frame == ItemRefTooltip) and WPS.OriginalKeyDown()
 end
@@ -290,9 +274,7 @@ local function HookFontString(fs)
 	pcall(hooksecurefunc, fs, "SetFormattedText", AfterSetText)
 end
 
--- Knappar: Blizzard sätter knapptext med Button:SetText ("Create" i yrkesfönstret vid varje
--- uppdatering). Det skriver knappens FontString inifrån klienten, så hooken på FontString:SetText ovan
--- märker inget och bara genomgången hinner översätta: det blinkar. Därför hookas knappens egen SetText.
+-- Hook Button:SetText separately because internal writes to the button label bypass the FontString hook.
 local hookedButtons = setmetatable({}, { __mode = "k" })
 
 local function AfterButtonSetText(button)
@@ -333,10 +315,10 @@ local function SafeWalk(frame)
 end
 
 ---------------------------------------------------------------------------
--- Fönster
+-- Windows
 ---------------------------------------------------------------------------
 
--- Gås igenom medan de är öppna.
+-- Scan these panels while they are open.
 local PANELS = {
 	"CharacterFrame", "SettingsPanel", "GameMenuFrame", "PlayerSpellsFrame", "ProfessionsFrame",
 	"PaperDollFrame", "ReputationFrame", "SkillFrame", "TokenFrame", "HonorFrame", "CharacterStatsFrame",
@@ -348,7 +330,7 @@ local PANELS = {
 	"GroupLootFrame4", "LootHistoryFrame", "GossipFrame", "PetStableFrame", "TabardFrame", "AddonList",
 	"MacroFrame", "ReadyCheckFrame", "BattlefieldFrame", "PVPFrame", "WorldStateScoreFrame",
 }
--- Alltid synliga småbitar: gås igenom då och då.
+-- Scan persistent UI elements periodically.
 local STATIC = {
 	"ObjectiveTrackerFrame.Header", "QuestObjectiveTracker.Header", "CompactPartyFrameTitle",
 	"CompactRaidFrameManager", "ChatFrame1Tab", "ChatFrame2Tab", "ChatFrame3Tab",
@@ -437,15 +419,11 @@ local function WalkStatic()
 	end
 end
 
--- Tooltips utan datatyp (t.ex. fliktooltipsen på karaktärssidan): GameTooltip
--- läggs inte ut via TooltipDataProcessor och finns inte i PANELS, så den gås
--- igenom vid OnShow och sedan medan den syns (innehållet fylls ofta på efter
--- att tooltipen visats). Post-hooks bara, alltså ingen taint.
+-- Scan tooltips without a data type on show and while visible because their content can arrive later.
 local function HookGameTooltip()
 	local f = GameTooltip
 	if not f or hooked.GameTooltip or not f.HookScript then return end
-	-- Tooltipens bredd räknas ut för den engelska texten innan vi byter den. Den svenska texten är ofta
-	-- längre ("Besvärjelsebok (P)") och klipps då med "...". Show() på en synlig tooltip mäter om den.
+	-- Show the tooltip again after changing text so the game recalculates its width.
 	local function WalkTooltip(self)
 		if AltOriginal(self) then return end
 		textChanged = false
@@ -486,11 +464,8 @@ local function HookGameTooltip()
 end
 
 ---------------------------------------------------------------------------
--- /wps dump: samlar osträngade texter från de fönster som är öppna
--- (statistik-, anseende- och färdighetslistorna måste skrollas/-klickas
--- igenom). Material för en uppdateringsrunda — som /wps fel, men allt på
--- en gång. Sparas i WPSDB.uiDump (SavedVariables) med fönstret som först
--- visade texten som värde; /reload eller utloggning sparar filen.
+-- /wis dump captures visible English UI text with the first source frame in WISDB.uiDump.
+-- Scroll through any list you need to capture, then reload or log out to write SavedVariables.
 ---------------------------------------------------------------------------
 local function DumpFrame(frame, out, depth)
 	if (frame.IsForbidden and frame:IsForbidden()) or not frame:IsVisible() then return end
@@ -571,7 +546,7 @@ function WPS.UIDump(arg)
 end
 
 ---------------------------------------------------------------------------
--- Menyer
+-- Menus
 ---------------------------------------------------------------------------
 
 local MENU_TAGS = {
@@ -589,7 +564,7 @@ local function TranslateButton(button)
 	end)
 end
 
--- Rader och undermenyer (Målmarkering -> Stjärna ...) får samma initializer.
+-- Use the same initializer for rows and nested menus.
 local function Decorate(desc, depth)
 	if desc.AddInitializer then desc:AddInitializer(TranslateButton) end
 	if depth < 4 and desc.EnumerateElementDescriptions then
@@ -622,7 +597,7 @@ WPS.OnLogin(function()
 	HookGameTooltip()
 	WalkStatic()
 	C_Timer.NewTicker(3, WalkStatic)
-	-- Blizzard_*-fönster som laddas vid behov (spellboken, yrkena) finns först efter sitt ADDON_LOADED.
+	-- Load-on-demand panels become available after their ADDON_LOADED event.
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("ADDON_LOADED")
 	f:RegisterEvent("ITEM_TEXT_READY")

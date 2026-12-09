@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -139,7 +140,7 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual([again.get(i) for i in range(len(values))], values)
 
     def test_real_data_files_round_trip_and_parse(self):
-        for path in sorted((ROOT / "Data").glob("*.lua")):
+        for path in sorted((ROOT / "Data" / "fiFI").glob("*.lua")):
             with self.subTest(path.name):
                 df = dl.DataFile.read(path)
                 self.assertEqual(df.text().encode("utf-8"), path.read_bytes())
@@ -237,8 +238,8 @@ class UnknownSyntaxTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Data.lua"
             text = HEAD + 'WPS.L.x = {\n[1]="ok",\n[2]=weird,\n}\n'
-            path.write_text(text, encoding="utf-8")
-            result = subprocess.run(["python3", str(ROOT / "tools" / "datalua.py"), "--rewrite", str(path)],
+            path.write_text(text, encoding="utf-8", newline="\n")
+            result = subprocess.run([sys.executable, str(ROOT / "tools" / "datalua.py"), "--rewrite", str(path)],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
             self.assertIn("Data.lua:5:", result.stdout)
@@ -329,7 +330,7 @@ class InsertTest(unittest.TestCase):
         self.assertIn('["Carnage"]="Blodbad", -- wps:skillnad varelsens namn, kvar på engelska', df.text())
         path = Path(tempfile.mkdtemp()) / "Glossary.lua"
         self.addCleanup(shutil.rmtree, path.parent)
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
         df = dl.DataFile.read(str(path))
         df.write()                                                     # the atomic writer
         self.assertEqual(path.read_text(encoding="utf-8"), text)
@@ -353,13 +354,14 @@ class WriteTest(unittest.TestCase):
 
     def test_write_replaces_the_target_atomically_and_leaves_no_temp_file(self):
         path = self.dir / "Npc.lua"
-        path.write_text(NPC, encoding="utf-8")
+        path.write_text(NPC, encoding="utf-8", newline="\n")
         os.chmod(path, 0o640)
         df = dl.DataFile.read(path)
         df.insert("npc", [(31, "Ny")])
         df.write()
         self.assertEqual(path.read_text(encoding="utf-8"), NPC.replace("}\n", '[31]="Ny",\n}\n'))
-        self.assertEqual(os.stat(path).st_mode & 0o777, 0o640)
+        if os.name != "nt":
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o640)
         self.assertEqual([p.name for p in self.dir.iterdir()], ["Npc.lua"])
 
     def test_unchanged_file_is_rewritten_identically(self):
@@ -370,7 +372,7 @@ class WriteTest(unittest.TestCase):
 
     def test_failing_check_keeps_the_original_and_removes_the_temp_file(self):
         path = self.dir / "Npc.lua"
-        path.write_text(NPC, encoding="utf-8")
+        path.write_text(NPC, encoding="utf-8", newline="\n")
         df = dl.DataFile.read(path)
         df.insert("npc", [(31, "Ny")])
 
@@ -385,7 +387,7 @@ class WriteTest(unittest.TestCase):
 
     def test_write_refuses_a_result_that_does_not_parse(self):
         path = self.dir / "Npc.lua"
-        path.write_text(NPC, encoding="utf-8")
+        path.write_text(NPC, encoding="utf-8", newline="\n")
         df = dl.DataFile.read(path)
         df.nodes[-2].text = "[31]=broken,"          # simulate a bug in an editing step
         with self.assertRaises(dl.DataError):
@@ -398,7 +400,7 @@ class WriteTest(unittest.TestCase):
         if not luac:
             self.skipTest("luac5.1 is not installed")
         path = self.dir / "Quest.lua"
-        path.write_text(QUEST, encoding="utf-8")
+        path.write_text(QUEST, encoding="utf-8", newline="\n")
         df = dl.DataFile.read(path)
         df.insert("quest", [(3, {"t": 'Citat "x" \\ \n', "l": ["a"]}), (200, {"t": "Slut"})])
         df.write()

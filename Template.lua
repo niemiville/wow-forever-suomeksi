@@ -1,7 +1,5 @@
--- Spellbeskrivningar innehåller variabler ($s1, $d, ${$s1*2} ...) som spelet själv räknar ut
--- för den engelska texten. För att få samma värden i den svenska mallen jämför vi den
--- engelska mallen med spelets färdiga engelska text och plockar ut vad varje variabel blev.
--- Går något inte att tolka (t.ex. villkor $?...) returneras nil och engelskan visas.
+-- Recover values such as $s1 and $d by matching the English spell template
+-- against the resolved client text. Return nil when the template cannot be resolved.
 
 local _, WPS = ...
 
@@ -38,7 +36,7 @@ local function Tokenize(s)
 				if precision then k = k + #precision end
 				tok, kind, j = s:sub(i, k), "val", k + 1
 			elseif nx == "/" then
-				-- Division: $/5;s1 eller $/87;20187s3
+				-- Division: $/5;s1 or $/87;20187s3.
 				local m = s:match("^%$/%d+;%$?%d*%a+%d*", i)
 				if not m then return nil end
 				tok, kind, j = m, "val", i + #m
@@ -80,8 +78,7 @@ local function Escape(s)
 	return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
 end
 
--- Spelets färdiga värden är på engelska: "30 sec", "1.5 min", "36 to 47". Enheterna och
--- decimaltecknet görs svenska innan värdet sätts in i den svenska mallen.
+-- Convert English units and the decimal separator before inserting values into the Finnish template.
 local UNITS = {
 	sec = "s", secs = "s", second = "s", seconds = "s",
 	min = "min", mins = "min", minute = "min", minutes = "min",
@@ -168,12 +165,11 @@ local function ResolvePlain(engTpl, svTpl, resolved)
 end
 
 ---------------------------------------------------------------------------
--- Villkor: $?a123[text om sant][text om falskt], även kedjor $?a1[A]?a2[B][C].
--- Spelet har redan valt gren i den färdiga texten. Vi provar varje kombination av
--- grenar i den engelska mallen och använder samma val i den svenska.
+-- A conditional such as $?a123[true text][false text] may chain conditions.
+-- Match each combination of English branches to recover the choices the game made.
 ---------------------------------------------------------------------------
 
--- Delar upp en mall i { "text", {gren1, gren2, ...}, "text", ... }. nil om den inte går att tolka.
+-- Split into literal fragments and branch lists. Return nil on an unsupported template.
 local function SplitConditions(s)
 	local out, pos = {}, 1
 	while true do
@@ -243,7 +239,7 @@ local function ResolveSpellReference(eng, translated)
 	return eng, translated
 end
 
--- engTpl: engelsk mall, svTpl: svensk mall, resolved: spelets färdiga engelska text.
+-- engTpl and svTpl are the English and Finnish templates. resolved is the live English text.
 function WPS.Resolve(engTpl, svTpl, resolved)
 	if engTpl and svTpl and engTpl:match("^%$@spell") then
 		engTpl, svTpl = ResolveSpellReference(engTpl, svTpl)

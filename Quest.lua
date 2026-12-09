@@ -1,6 +1,4 @@
--- Quests: questfönster (NPC-dialog), questlogg och questtracker.
--- Allt görs i efterhand med hooksecurefunc/HookScript: Blizzard sätter engelsk text först,
--- därefter byter vi ut den. Saknas översättning rörs ingenting.
+-- Translate the quest dialogue, log, and tracker after the client sets the text.
 
 local _, WPS = ...
 local L = WPS.L.quest
@@ -38,9 +36,8 @@ local function SetDialogue(fs, id, field, fallback)
 	SetText(fs, fallback)
 end
 
--- Målantal: "$1oa" är klientens egen platshållare för antal för mål 1, 2 ...
--- Klienten räknar ut den för engelska texten men inte för vår svenska, så vi tar värdet från
--- loggens mål, annars från siffrorna i den engelska texten. Går det inte: nil (engelskan visas).
+-- Resolve objective counts such as $1oa from the live quest log or the English text.
+-- When no count is available, leave the original text visible.
 local function ObjectiveCounts(text, id, english)
 	local wanted = {}
 	for n in text:gmatch("%$(%d+)oa") do wanted[tonumber(n)] = true end
@@ -82,7 +79,7 @@ local function ExpandObjectives(text, id, english)
 	return (text:gsub("%$(%d+)oa", function(n) return tostring(values[tonumber(n)]) end))
 end
 
--- Målrad: "#/# Murlocfena" + engelsk rad "3/10 Murloc Fin" -> "3/10 Murlocfena".
+-- Replace the objective label while keeping its live count, such as "3/10 Murloc Fin".
 local function ObjectiveLine(q, index, english, id)
 	if isSecret(english) or type(english) ~= "string" then return nil end
 	local tl = q.l and q.l[index]
@@ -154,7 +151,7 @@ local function QuestHeader(fs, quest)
 end
 
 ---------------------------------------------------------------------------
--- Questfönster och detaljvyn i questloggen (delar QuestInfo)
+-- Quest dialogue and quest log detail share QuestInfo.
 ---------------------------------------------------------------------------
 
 local function CurrentQuestID()
@@ -205,7 +202,7 @@ local function ApplyDialog()
 end
 
 ---------------------------------------------------------------------------
--- Questlogg: listan till vänster
+-- Quest log list
 ---------------------------------------------------------------------------
 
 local function TranslateLogButton(button)
@@ -228,7 +225,7 @@ local function FindLogBox()
 	for _, box in pairs(candidates) do
 		if type(box) == "table" and box.ForEachFrame then return box end
 	end
-	-- Okänd struktur i denna klient: sök bland questkartans underobjekt efter en ScrollBox.
+	-- Find a ScrollBox in the quest map children when the usual layout is unavailable.
 	local seen = {}
 	local function Search(obj, depth, path)
 		if type(obj) ~= "table" or seen[obj] or depth > 4 then return end
@@ -297,7 +294,7 @@ local function ApplyTracker()
 end
 
 ---------------------------------------------------------------------------
--- Koppla in hookarna
+-- Install quest hooks.
 ---------------------------------------------------------------------------
 
 local function Hook(name, target, method, fn)
@@ -320,15 +317,15 @@ WPS.OnLogin(function()
 	Hook("QuestInfo_Display", nil, nil, ApplyQuestInfo)
 	Hook("QuestLogQuests_Update", nil, nil, ApplyQuestLogList)
 
-	-- Rullar man i listan återanvänds knapparna, så vi lyssnar också på ScrollBox.
-	-- Rutan kan skapas först när questkartan öppnas, så vi provar igen då.
+	-- Listen to the ScrollBox because scrolling reuses buttons. Try again when the quest map opens
+	-- if the list is not yet available.
 	local registered, mapOpened = false, false
 	local function RegisterScroll()
 		if registered then return end
 		local box, where = FindLogBox()
 		if not (box and box.RegisterCallback) then
 			WPS.hookErr = mapOpened and "ingen ScrollBox hittades under QuestMapFrame/QuestScrollFrame" or nil
-			WPS.hooks["QuestLog ScrollBox"] = mapOpened and false or "väntar"
+			WPS.hooks["QuestLog ScrollBox"] = mapOpened and false or "pending"
 			return
 		end
 		WPS.scrollBoxPath = where

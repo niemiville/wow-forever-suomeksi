@@ -27,23 +27,37 @@ def load(name, path):
 cd = load("check_data", TOOL)
 dl = load("datalua_for_check_tests", ROOT / "tools" / "datalua.py")
 
-# English texts whose keys exist in the real Data/Gossip.lua (identified by length and hash).
+# English texts whose keys exist in the real Data/fiFI/Gossip.lua (identified by length and hash).
 REAL_GOSSIP = {
-    "Battlemaster": "12_2c8ce38d", "Guild Master": "12_500dffe6", "Stable Master": "13_1fb7c34c",
-    "Class Trainer": "13_61a63af0", "Auction House": "13_f610e09c", "Gryphon Master": "14_53a93198",
-    "Weapons Trainer": "15_b33ac7d7", "Bank of Ironforge": "17_7f16ad01", "Profession Trainer": "18_e5e1f322",
-    "Return me to life.": "18_06544588", "Mage": "4_7c88f2ff", "Rogue": "5_0e097d27", "Hunter": "6_b855f19b",
-    "Priest": "6_cac5f13c", "Shaman": "6_d10c32bd", "Warlock": "7_175aafb8", "Warrior": "7_175de20b",
-    "Paladin": "7_fc103d3e", "Mailbox": "7_14f13df1", "The Inn": "7_3faa8a4b",
+    "Battlemaster": "12_2c8ce38d",
+    "Guild Master": "12_500dffe6",
+    "Stable Master": "13_1fb7c34c",
+    "Class Trainer": "13_61a63af0",
+    "Auction House": "13_f610e09c",
+    "Gryphon Master": "14_53a93198",
+    "Weapons Trainer": "15_b33ac7d7",
+    "Bank of Ironforge": "17_7f16ad01",
+    "Profession Trainer": "18_e5e1f322",
+    "Return me to life.": "18_06544588",
+    "Mage": "4_7c88f2ff",
+    "Rogue": "5_0e097d27",
+    "Hunter": "6_b855f19b",
+    "Priest": "6_cac5f13c",
+    "Shaman": "6_d10c32bd",
+    "Warlock": "7_175aafb8",
+    "Warrior": "7_175de20b",
+    "Paladin": "7_fc103d3e",
+    "Mailbox": "7_14f13df1",
+    "The Inn": "7_3faa8a4b",
 }
 
 
 class GossipKeyTest(unittest.TestCase):
     def test_port_reproduces_real_keys_from_data_gossip_lua(self):
-        table = dl.DataFile.read(ROOT / "Data" / "Gossip.lua").table("gossip")
+        table = dl.DataFile.read(ROOT / "Data" / "fiFI" / "Gossip.lua").table("gossip")
         for english, key in REAL_GOSSIP.items():
             with self.subTest(english):
-                self.assertIn(key, table, "the fixture key must exist in Data/Gossip.lua")
+                self.assertIn(key, table, "the fixture key must exist in Data/fiFI/Gossip.lua")
                 self.assertEqual(cd.gossip_key(english), key)
 
     def test_key_shape_and_utf8_byte_length(self):
@@ -61,7 +75,7 @@ class GossipKeyTest(unittest.TestCase):
         self.assertNotEqual(cd.gossip_key("Hi Thrall."), cd.gossip_key("Hi Thrall.", "Thrall"))
 
     def test_every_real_key_has_the_expected_shape(self):
-        table = dl.DataFile.read(ROOT / "Data" / "Gossip.lua").table("gossip")
+        table = dl.DataFile.read(ROOT / "Data" / "fiFI" / "Gossip.lua").table("gossip")
         for key in table.keys():
             self.assertRegex(key, r"^[0-9]+_[0-9a-f]{8}$")
 
@@ -78,7 +92,7 @@ class GossipKeyTest(unittest.TestCase):
         ]
         with tempfile.TemporaryDirectory() as tmp:
             harness = Path(tmp) / "harness.lua"
-            harness.write_text(HARNESS, encoding="utf-8")
+            harness.write_text(HARNESS, encoding="utf-8", newline="\n")
             lines = []
             for text, player in cases:
                 lines.append("\t".join([text.encode().hex(), (player or "").encode().hex(),
@@ -162,7 +176,7 @@ class CheckCase(unittest.TestCase):
         for old in self.dir.glob("*.lua"):
             old.unlink()
         for name, (table, body) in tables.items():
-            (self.dir / name).write_text(HEAD + f"WPS.L.{table} = {{\n" + "\n".join(body) + "\n}\n", encoding="utf-8")
+            (self.dir / name).write_text(HEAD + f"WPS.L.{table} = {{\n" + "\n".join(body) + "\n}\n", encoding="utf-8", newline="\n")
 
     def check(self, **tables):
         self.data(**tables)
@@ -194,7 +208,7 @@ class ErrorRulesTest(CheckCase):
                                     '[3]={ea="Absorbs $w1.",n="N",a="Absorberar $w1."},', '[4]={n="N",c="Form"},']),
             "Npc.lua": ("npc", ['[1]="Namn",']),
             "Gossip.lua": ("gossip", ['["7_175de20b"]="Krigare",']),
-            "Ui.lua": ("ui", ['["Level %d"]="Nivå %d",', '["Accept"]="Acceptera",']),
+            "Ui.lua": ("ui", ['["Level %d"]="Nivå %d",', '["Accept"]="Hyväksy",']),
         })
         self.assertEqual([f.text() for f in findings], [])
 
@@ -304,7 +318,7 @@ class WarningRulesTest(CheckCase):
         self.assertEqual([f.code for f in findings], ["inconsistent"])
         self.assertIn("zone['Ogre'] -> 'Jätte'", findings[0].message)
         same = self.check(**{"Ui.lua": ("ui", ['["Ogre"]="Oger",', '["ogre"]="oger",']), "Zone.lua": ("zone", ['["Ogre"]="Oger",'])})
-        self.assertEqual(same, [])                                                                    # same term, same Swedish
+        self.assertEqual(same, [])                                                                    # same term, same Finnish
 
     # ---- intentional-difference marker: "-- wps:skillnad <reason>" ----
 
@@ -378,10 +392,10 @@ class WarningRulesTest(CheckCase):
 
 class RealDataTest(unittest.TestCase):
     def test_current_data_has_no_errors(self):
-        findings, (files, tables, entries) = cd.run_checks(str(ROOT / "Data"))
+        findings, (files, tables, entries) = cd.run_checks(str(ROOT / "Data" / "fiFI"))
         errors = [f.text() for f in findings if f.severity == "ERROR"]
         self.assertEqual(errors, [])
-        self.assertEqual(files, len(list((ROOT / "Data").glob("*.lua"))))
+        self.assertEqual(files, len(list((ROOT / "Data" / "fiFI").glob("*.lua"))))
         self.assertGreater(entries, 80000)
 
 
@@ -389,44 +403,44 @@ class SearchTest(unittest.TestCase):
     def search(self, *args):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = cd.main(["--data-dir", str(ROOT / "Data"), "search", *args])
+            code = cd.main(["--data-dir", str(ROOT / "Data" / "fiFI"), "search", *args])
         return code, out.getvalue()
 
-    def test_finds_english_keys_swedish_values_and_spell_source_text(self):
+    def test_finds_english_keys_finnish_values_and_spell_source_text(self):
         code, out = self.search("Accept", "--exact", "--lang", "en", "--table", "ui")
         self.assertEqual(code, 0)
         self.assertIn('ui[\'Accept\'] (key)  [en]  Accept', out)
-        self.assertRegex(out, r"Data/Ui\.lua:\d+")
-        code, out = self.search("Acceptera", "--exact", "--lang", "sv")
+        self.assertRegex(out, r"Data[/\\]fiFI[/\\]Ui\.lua:\d+")
+        code, out = self.search("Hyväksy", "--exact", "--lang", "sv")
         self.assertEqual(code, 0)
-        self.assertIn("[sv]  Acceptera", out)
+        self.assertIn("[sv]  Hyväksy", out)
         code, out = self.search("Backstab the target", "--lang", "en", "--table", "spell")
         self.assertEqual(code, 0)
         self.assertIn("spell[53].e", out)
-        code, out = self.search("Stridsmästare", "--table", "gossip")
+        code, out = self.search("Taistelumestari", "--table", "gossip")
         self.assertIn("gossip['12_2c8ce38d']", out)
 
-    def test_a_key_hit_also_shows_the_swedish_value(self):
+    def test_a_key_hit_also_shows_the_finnish_value(self):
         code, out = self.search("Accept", "--exact", "--lang", "en", "--table", "ui")
-        self.assertIn("(key)  [en]  Accept  ->  Acceptera", out)
+        self.assertIn("(key)  [en]  Accept  ->  Hyväksy", out)
         # the value is shown even when only the English key matches
         code, out = self.search("Fuel Regulator Blueprints", "--exact", "--table", "names_item")
-        self.assertIn("Fuel Regulator Blueprints  ->  Ritningar till bränsleregulator", out)
-        # a Swedish-value hit is not changed
-        code, out = self.search("Acceptera", "--exact", "--lang", "sv")
+        self.assertIn("Fuel Regulator Blueprints  ->  Polttoainesäätimen piirustukset", out)
+        # a Finnish-value hit is not changed
+        code, out = self.search("Hyväksy", "--exact", "--lang", "sv")
         self.assertNotIn("->", out)
 
     def test_finds_comments_including_terminology_notes(self):
-        code, out = self.search("Neutral, Friendly och Honored", "--lang", "comment")
+        code, out = self.search("Pelin käyttöliittymän tekstit", "--lang", "comment")
         self.assertEqual(code, 0)
         self.assertIn("[comment]", out)
-        code, out = self.search("alternativ", "--lang", "comment", "--table", "ui")      # trailing comment on an entry
-        self.assertIn("ui['Maximum']", out)
-        self.assertIn("Högsta antal", out)
+        code, out = self.search("Varustetyyppi esineen", "--lang", "comment")
+        self.assertEqual(code, 0)
+        self.assertIn("[comment]", out)
 
     def test_case_options_limits_and_no_match(self):
-        self.assertEqual(self.search("sharptalons klo", "--lang", "sv", "--table", "quest")[0], 0)
-        self.assertEqual(self.search("sharptalons klo", "--case-sensitive", "--table", "quest")[0], 1)
+        self.assertEqual(self.search("sharptalonin kynsi", "--lang", "sv", "--table", "quest")[0], 0)
+        self.assertEqual(self.search("sharptalonin kynsi", "--case-sensitive", "--table", "quest")[0], 1)
         code, out = self.search("a", "--max", "3")
         self.assertEqual(out.count("\n"), 4)                  # 3 hits and the summary line
         self.assertRegex(out, r"\d+ match\(es\), showing the first 3")
@@ -445,7 +459,7 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(out.getvalue().strip(), cd.gossip_key("Hi $N."))
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = cd.main(["--data-dir", str(ROOT / "Data")])      # no command: check
+            code = cd.main(["--data-dir", str(ROOT / "Data" / "fiFI")])      # no command: check
         self.assertEqual(code, 0)
         self.assertIn("RESULT: OK", out.getvalue())
 

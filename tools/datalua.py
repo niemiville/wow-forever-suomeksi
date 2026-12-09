@@ -18,9 +18,9 @@ Supported file shape (one entry per physical line, UTF-8, LF line endings):
     [123]={t="Title",d="Text",l={"a","b"}},          -- numeric key, structured value
     [25]={h=3305331836,n="Name",d="Text"},           -- number field (Item.h)
     [3]="Name",                                      -- numeric key, string value
-    ["Some English"]="Svensk text", -- trailing comment  -- string key
+    ["Some English"]="Suomenkielinen teksti", -- trailing comment  -- string key
     }
-    ui["Some English"] = "Svensk text"  -- assignment style
+    ui["Some English"] = "Suomenkielinen teksti"  -- assignment style
 
 Values are Python str (Lua string), int (non-negative integer), list of str
 (l={...}) or dict of field -> str | int | list. Numeric and string keys stay

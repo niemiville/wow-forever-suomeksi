@@ -1,11 +1,11 @@
 ## Interface: 16001
 ## Title: WoW ikuisesti suomeksi
 ## Notes: WoW Foreverin tehtävien, loitsujen, kartan ja käyttöliittymän suomennos. /wis
-## Author: Ville Niemi, Croes
-## Version: 0.4.41
+## Author: Ville Niemi, Croes1, Ninsew
+## Version: 0.4.42
 ## X-License: GPL-3.0-or-later
 ## SavedVariables: WISDB
-## IconTexture: Interface\Icons\INV_Misc_Book_09
+## IconTexture: Interface\AddOns\wow-ikuisesti-suomeksi\assets\icon
 
 Core.lua
 Template.lua

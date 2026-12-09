@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-tools/check-data.py - search and validate the addon's Data/*.lua files. Read-only, offline.
+tools/check-data.py - search and validate the addon's Data/fiFI/*.lua files. Read-only, offline.
 
   python3 tools/check-data.py [check]            validate everything (the default command)
-  python3 tools/check-data.py search TEXT        find English or Swedish text, or a comment
-  python3 tools/check-data.py gossip-key TEXT    print the Data/Gossip.lua key of an English text
+  python3 tools/check-data.py search TEXT        find English or Finnish text, or a comment
+  python3 tools/check-data.py gossip-key TEXT    print the Data/fiFI/Gossip.lua key of an English text
 
-Common option: --data-dir DIR (default: Data/ in this repository).
+Common option: --data-dir DIR (default: Data/fiFI/ in this repository).
 
 check
   Prints every ERROR, then a summary of the WARNINGs (a few examples per kind; --examples N
@@ -28,12 +28,12 @@ check
     literal-escape      a value contains a backslash followed by r or n: a line break that was
                         escaped twice and shows up in game as "\\r\\n"
     control-char        a value contains a control character other than a line break
-    token-lost          the English source has a placeholder the Swedish text lacks
+    token-lost          the English source has a placeholder the Finnish text lacks
                         (spell e->d and ea->a, and key->value in ui, zone, names_*, qtext)
     gossip-key          see "gossip keys" below
 
   Warnings
-    token-added         the Swedish text has a placeholder the English source lacks
+    token-added         the Finnish text has a placeholder the English source lacks
     colour-changed      same number of colour codes, but other colours (for example a named
                         colour written as the equivalent hex code)
     unused-field        item h without d; spell e without d; spell ea without a
@@ -41,8 +41,8 @@ check
                         trailing whitespace, escapes)
     field-order         fields not in the table's usual order (quest t,d,o,p,c,l; item h,n,d;
                         spell e,ea,n,d,a,c,e2,d2,er,r)
-    edge-whitespace     leading/trailing whitespace of the Swedish value differs from the key's
-    inconsistent        the same English term (ignoring case) has different Swedish translations
+    edge-whitespace     leading/trailing whitespace of the Finnish value differs from the key's
+    inconsistent        the same English term (ignoring case) has different Finnish translations
                         in different entries or tables; a hint, never an instruction to rewrite.
                         Silenced for a term by an intentional-difference marker (see below)
     marker-no-reason    a wps:skillnad marker without a reason; it does not silence anything
@@ -67,7 +67,7 @@ intentional differences
   "search skillnad --lang comment" lists them all.
 
 gossip keys
-  Data/Gossip.lua is keyed by "<byte length>_<djb2 as 8 hex digits>" of the English text after
+  Data/fiFI/Gossip.lua is keyed by "<byte length>_<djb2 as 8 hex digits>" of the English text after
   normalisation: \\r\\n becomes \\n, and the player's name becomes $N. gossip_key() below is a port of
   Key() and Lookup() in GossipText.lua (WPS.Hash in Core.lua is the same djb2); tests compare it
   with the real Lua code. The English text itself is not stored, so check can only verify the shape
@@ -79,7 +79,7 @@ search
   comments and comment lines (terminology notes) of every Data file. Case-insensitive substring by
   default. Options: --exact, --case-sensitive, --lang en|sv|comment|any, --table NAME, --max N.
   Each hit is printed as file:line table[key].field and the matching text. A hit on a key also
-  shows the Swedish value after "  ->  ", so the translation can be read without opening the file.
+  shows the Finnish value after "  ->  ", so the translation can be read without opening the file.
   Exit status: 0 if something was found, 1 if nothing was, 2 on a usage error.
 """
 import argparse
@@ -118,7 +118,7 @@ def wps_hash(text):
 
 
 def gossip_key(text, player_name=None):
-    """The Data/Gossip.lua key for the English text as the game shows it.
+    """The Data/fiFI/Gossip.lua key for the English text as the game shows it.
 
     Same steps as Lookup() in GossipText.lua: "\\r\\n" -> "\\n" first, then the player's name
     -> "$N" (every occurrence, literally), then Key(): ("%d_%08x"):format(#s, hash) where #s is
@@ -329,7 +329,7 @@ def check_structure(path, table, node, out):
         add(ERROR, "bad-value", "this table holds plain strings")
         return
     elif not value.strip():
-        add(ERROR, "bad-value", "empty Swedish text")
+        add(ERROR, "bad-value", "empty Finnish text")
 
     for field, text in string_values(value):
         if LITERAL_ESCAPE_RE.search(text):
@@ -354,10 +354,10 @@ def check_pair(path, table, node, source, translation, field, out):
     key, line = node.entry.key, node.lineno
     if lost:
         out.append(Finding(ERROR, "token-lost", path, line, where(table.name, key, field),
-                           f"placeholder missing in the Swedish text: {fmt_tokens(lost)}  [{short(source, 50)!r}]"))
+                           f"placeholder missing in the Finnish text: {fmt_tokens(lost)}  [{short(source, 50)!r}]"))
     if added:
         out.append(Finding(WARNING, "token-added", path, line, where(table.name, key, field),
-                           f"placeholder only in the Swedish text: {fmt_tokens(added)}  [{short(source, 50)!r}]"))
+                           f"placeholder only in the Finnish text: {fmt_tokens(added)}  [{short(source, 50)!r}]"))
     changed = None if (lost or added) else colour_change(source, translation)
     if changed:
         out.append(Finding(WARNING, "colour-changed", path, line, where(table.name, key, field),
@@ -399,9 +399,9 @@ def marker_reason(comment):
 
 
 def check_consistency(parsed, out):
-    """Same English term (ignoring case) with different Swedish across entries and tables.
+    """Same English term (ignoring case) with different Finnish across entries and tables.
     A wps:skillnad marker with a reason on any entry of the term silences the warning."""
-    seen = defaultdict(dict)    # english -> {swedish: (file, line, table, key)}
+    seen = defaultdict(dict)    # english -> {finnish: (file, line, table, key)}
     marked = set()              # casefolded English terms with an intentional-difference marker
     for path, df in parsed:
         for table in df.tables.values():
@@ -436,7 +436,7 @@ def check_consistency(parsed, out):
 
 
 def load_files(data_dir, out):
-    """Parse every Data/*.lua; a file that cannot be read is an error and is skipped."""
+    """Parse every Data/fiFI/*.lua; a file that cannot be read is an error and is skipped."""
     parsed = []
     names = sorted(n for n in os.listdir(data_dir) if n.endswith(".lua"))
     if not names:
@@ -516,6 +516,7 @@ def cmd_search(args):
         print("search: give some text to look for", file=sys.stderr)
         return 2
     needle = args.text if args.case_sensitive else args.text.casefold()
+    selected_language = "sv" if args.lang == "fi" else args.lang
     hits = total = 0
     for name in sorted(n for n in os.listdir(args.data_dir) if n.endswith(".lua")):
         path = os.path.join(args.data_dir, name)
@@ -527,7 +528,7 @@ def cmd_search(args):
         for lang, line, table, key, field, text in searchable(path, df):
             if args.table and table != args.table:
                 continue
-            if args.lang != "any" and lang != args.lang:
+            if selected_language != "any" and lang != selected_language:
                 continue
             hay = text if args.case_sensitive else text.casefold()
             if (hay == needle) if args.exact else (needle in hay):
@@ -555,9 +556,9 @@ def cmd_gossip_key(args):
 # --------------------------------------------------------------------------
 
 def build_parser():
-    ap = argparse.ArgumentParser(description="Search and validate Data/*.lua (read-only). "
+    ap = argparse.ArgumentParser(description="Search and validate Data/fiFI/*.lua (read-only). "
                                              "Without a command, 'check' is run.")
-    ap.add_argument("--data-dir", default=os.path.join(ROOT, "Data"), help="directory with the Data files")
+    ap.add_argument("--data-dir", default=os.path.join(ROOT, "Data", "fiFI"), help="directory with the Data files")
     sub = ap.add_subparsers(dest="command")
     p = sub.add_parser("check", help="validate everything; exit 1 on errors")
     p.add_argument("--examples", type=int, default=3, help="warnings shown per kind (default 3)")
@@ -566,10 +567,10 @@ def build_parser():
     p.add_argument("text")
     p.add_argument("--exact", action="store_true", help="the whole text must equal TEXT")
     p.add_argument("--case-sensitive", action="store_true")
-    p.add_argument("--lang", choices=("any", "en", "sv", "comment", "key"), default="any")
+    p.add_argument("--lang", choices=("any", "en", "fi", "sv", "comment", "key"), default="any")
     p.add_argument("--table", help="only this table, e.g. quest, ui, names_item")
     p.add_argument("--max", type=int, default=50, help="results shown (default 50)")
-    p = sub.add_parser("gossip-key", help="print the Data/Gossip.lua key of an English text")
+    p = sub.add_parser("gossip-key", help="print the Data/fiFI/Gossip.lua key of an English text")
     p.add_argument("text")
     p.add_argument("--player", metavar="NAME", help="replace this player name with $N first")
     return ap

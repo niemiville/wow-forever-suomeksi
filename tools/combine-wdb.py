@@ -28,7 +28,7 @@ Nothing is written inside the repository unless you point --work-dir or
 --out-dir there. The files read and written are printed.
 
 Example:
-  python3 tools/combine-wdb.py -r .../cache_wow .../WoW/Cache/WDB/enUS --work-dir ~/wow-pa-svenska-work
+  python3 tools/combine-wdb.py -r .../cache_wow .../WoW/Cache/WDB/enUS --work-dir ~/wis-work
 """
 import argparse
 import importlib.util

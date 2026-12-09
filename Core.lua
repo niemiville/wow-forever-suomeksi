@@ -1,6 +1,5 @@
--- Wow på Svenska – kärna: inställningar, hjälpfunktioner och gemensamma uppslag.
--- Principer: bara hooksecurefunc/HookScript, aldrig ersätta Blizzards funktioner.
--- Saknas en översättning lämnas den engelska texten orörd.
+-- Core settings, utility functions, and shared lookups.
+-- Translations use secure hooks and preserve the original text when a lookup misses.
 
 local ADDON, WPS = ...
 
@@ -9,9 +8,8 @@ WPS.hooks = {}          -- namn -> true/false, visas av /wps diag
 WPS.showOriginal = false -- växlas med tangenten, gäller bara denna session
 WPS.last = {}           -- det som senast visades per ställe, för /wps fel
 
--- Sparar vad som senast visades på ett ställe (tooltip, castbar, gossip, chat, quest).
--- data innehåller id:n och både engelsk (en) och svensk (sv) text, så att en rapport
--- från /wps fel går att spåra tillbaka till rätt översättning.
+-- Save the last translation shown in each context for /wis palaute reports.
+-- The report includes the ID, English source (en), and Finnish value (sv).
 function WPS.Remember(slot, data)
 	data.at = time()
 	WPS.last[slot] = data
@@ -19,8 +17,7 @@ end
 
 local DEFAULTS = { quest = true, gossip = true, item = true, spell = true, npc = true, zone = true, chat = true, ui = true, uimenu = true, meters = false, origKey = "ALT" }
 
--- Tangenten som visar engelskan i tooltips medan den hålls (inställningspanelen, /wps tangent).
--- NONE stänger av funktionen.
+-- Modifier that shows original tooltip text while held. NONE disables it.
 WPS.ORIG_KEYS = {
 	{ key = "ALT", label = "Alt", down = function() return IsAltKeyDown and IsAltKeyDown() end },
 	{ key = "CTRL", label = "Ctrl", down = function() return IsControlKeyDown and IsControlKeyDown() end },
@@ -36,25 +33,25 @@ local function OrigKey()
 	return WPS.ORIG_KEYS[1]
 end
 
--- Hålls den valda tangenten nere just nu?
+-- Check whether the chosen modifier is held.
 function WPS.OriginalKeyDown()
 	local k = OrigKey()
 	return k.down and k.down() and true or false
 end
 
--- Gäller MODIFIER_STATE_CHANGED (LALT, RCTRL, LSHIFT ...) den valda tangenten?
+-- Check whether a MODIFIER_STATE_CHANGED event is for the chosen modifier.
 function WPS.IsOriginalModifier(key)
 	local k = OrigKey()
 	return k.down ~= nil and type(key) == "string" and key:sub(2) == k.key
 end
 
--- Namnet på den valda tangenten, för hjälptexter ("Alt"), eller nil om funktionen är av.
+-- Modifier label for help text, or nil when disabled.
 function WPS.OriginalKeyLabel()
 	local k = OrigKey()
 	return k.down and k.label or nil
 end
 
--- Rutorna i inställningspanelen (Options.lua) och /wps <namn> on|off. group styr rubriken i panelen.
+-- Settings toggles. The group sets the heading in the options panel.
 WPS.CATEGORIES = {
 	{ key = "quest", group = "Sisältö", label = "Tehtävät", desc = "Tehtävädialogi, tehtäväpäiväkirja ja seuranta" },
 	{ key = "gossip", group = "Sisältö", label = "Hahmojen vuoropuhelu", desc = "Pelihahmojen repliikit ja vastausvaihtoehdot" },
@@ -65,7 +62,7 @@ WPS.CATEGORIES = {
 	{ key = "chat", group = "Käyttöliittymä", label = "Järjestelmäviestit", desc = "Saaliista, maineesta, kokemuksesta ja tehtävistä kertovat viestit" },
 	{ key = "ui", group = "Käyttöliittymä", label = "Ikkunat ja painikkeet", desc = "Esimerkiksi hahmoikkuna, asetukset, pelivalikko ja kartta" },
 	{ key = "uimenu", group = "Käyttöliittymä", label = "Pikavalikot", desc = "Muotokuvien, ryhmän ja kaverilistan valikot" },
-	-- Inte en översättningskategori utan ett val; "Allt på/av" i panelen rör den inte (noall).
+	-- The unit preference is excluded from the enable and disable all controls.
 	{ key = "meters", group = "Käyttöliittymä", label = "Etäisyys metreinä", desc = "Muunna jaardit metreiksi (30 jaardia on noin 27 m)", noall = true },
 }
 
@@ -73,7 +70,7 @@ function WPS.Print(...)
 	print("|cff33ff99WIS|r:", ...)
 end
 
--- djb2. Samma hash ger nycklarna i Data/Gossip.lua (se Key i GossipText.lua).
+-- djb2 hash used for dialogue keys in Data/fiFI/Gossip.lua.
 function WPS.Hash(s)
 	local h = 5381
 	for i = 1, #s do
@@ -86,9 +83,8 @@ function WPS.On(category)
 	return WPS.db and WPS.db[category] and not WPS.showOriginal
 end
 
--- Namn utan id (spellboken, yrkesfönstret, kartan, chatten): engelska -> svenska, men bara ur de
--- kategorier som är påslagna. Ordlistans orter, varelser och föremål följer sina kategorier; resten av
--- ordlistan (fraktioner, raser, klasser) har ingen egen ruta och översätts alltid.
+-- Look up names without IDs in enabled categories. The zone, NPC, and item glossary entries
+-- follow their category settings. Shared terms such as factions, races, and classes stay enabled.
 local NAME_TABLES = {
 	{ "names_glossary_zone", "zone" }, { "names_glossary_npc", "npc" }, { "names_glossary_item", "item" },
 	{ "names_general" }, { "names_npc", "npc" }, { "names_zone", "zone" },
@@ -107,9 +103,8 @@ function WPS.Name(text)
 	end
 end
 
--- Avstånd. Spelet räknar i yards: talen i tooltips och besvärjelsetexter är alltid yards.
--- Rutan "Avstånd i meter" räknar om talet (1 yard = 0,9144 m); annars står talet kvar och enheten
--- är yard. Under 10 meter med en decimal och decimalkomma ("4,6"), annars avrundat till heltal.
+-- Tooltip and spell distances are supplied in yards. When metres are enabled,
+-- convert using 0.9144 m per yard and show one decimal for distances below 10 metres.
 function WPS.Meters(yards)
 	local v = tonumber(yards)
 	if not v then return nil end
@@ -118,8 +113,7 @@ function WPS.Meters(yards)
 	return (("%.1f"):format(m):gsub("%.", ","):gsub(",0$", ""))
 end
 
--- Besvärjelsetexterna i Data/Spell.lua skriver "inom $a1 meter", men talet som spelet fyller i är
--- yards. Därför byts enheten mot yard, eller talet räknas om när rutan är ikryssad.
+-- Finnish spell templates use metres. Convert the value when enabled or restore yards.
 function WPS.SpellDistances(s)
 	if type(s) ~= "string" then return s end
 	if not WPS.On("meters") then return s end
@@ -142,14 +136,14 @@ local function OnEvent(_, event, name)
 			local ok, err = pcall(fn)
 			if not ok then WPS.Print("Virhe käynnistyksessä:", err) end
 		end
-		-- Versionen skrivs i chatten vid inloggning och /reload (PLAYER_LOGIN kommer vid båda).
+		-- Show the version in chat on PLAYER_LOGIN, including after /reload.
 		local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 		local version = get and get(ADDON, "Version") or "?"
 		WPS.Print(("Versio %s ladattu. Avaa asetukset komennolla /wis."):format(version))
 	end
 end
 
--- Moduler registrerar sin start här, så att Blizzards fönster garanterat finns.
+-- Register module startup after the stock interface is available.
 function WPS.OnLogin(fn)
 	WPS.initFuncs = WPS.initFuncs or {}
 	table.insert(WPS.initFuncs, fn)
@@ -161,7 +155,7 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", OnEvent)
 
 ---------------------------------------------------------------------------
--- Platshållare i texterna ($N, $C, $R, $B, $Gman:kvinna;)
+-- Game text placeholders ($N, $C, $R, $B, and $Gmale:female;).
 ---------------------------------------------------------------------------
 
 local CLASS_SV = {
@@ -172,7 +166,7 @@ local RACE_SV = {
 	Human = "Ihminen", Dwarf = "Kääpiö", NightElf = "Yöhaltia", Gnome = "Menninkäinen", Orc = "Örkki",
 	Scourge = "Epäkuollut", Tauren = "Tauren", Troll = "Peikko",
 }
--- Tooltips.lua byter ras och klass på spelarraden ("Level 38 Human Warrior (Player)").
+-- Tooltips.lua translates race and class on player lines such as "Level 38 Human Warrior (Player)".
 WPS.CLASS_SV, WPS.RACE_SV = CLASS_SV, RACE_SV
 
 function WPS.Expand(s, original)
@@ -200,7 +194,7 @@ function WPS.Expand(s, original)
 end
 
 ---------------------------------------------------------------------------
--- Växla original/svenska (tangent)
+-- Original text modifier
 ---------------------------------------------------------------------------
 
 function WPS.Toggle()

@@ -1,5 +1,5 @@
--- Item-, spell-, buff- och NPC-tooltips via TooltipDataProcessor (efterhook, ingen ersättning av Blizzards kod).
--- Håll den valda tangenten (Alt som standard, se inställningarna) för att se engelskan. Items får en grå rad med originalnamnet (AH-sökning kräver engelska).
+-- Translate item, spell, aura, and NPC tooltips through TooltipDataProcessor hooks.
+-- Hold the configured modifier (Alt by default) for the original text.
 
 local _, WPS = ...
 
@@ -11,8 +11,7 @@ local function Norm(s)
 	return (s:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- Letar efter raden vars engelska text matchar. Returnerar rad, prefix, suffix så att
--- citattecken och "Use: " kan sättas tillbaka runt den svenska texten.
+-- Match the English line and retain any prefix or suffix, such as quotation marks or "Use: ".
 local function FindLine(tooltip, matches)
 	local name = tooltip:GetName()
 	if not name then return end
@@ -38,12 +37,8 @@ local function Active(category)
 end
 
 ---------------------------------------------------------------------------
--- Tooltiplogg för felsökning: /wps tipdebug on|off (Options.lua).
--- Loggar vad som händer med GameTooltip: varje ombygge och vad addonen gjorde (post), raderna spelet
--- byggde tooltipen av (dlines/dline), varje rad som ändrar text (frame) och vad UI-genomgången
--- översatte (walk-set, UI.lua). Hamnar i WPSDB.tipLog (SavedVariables, skrivs vid /reload eller
--- utloggning), så att en spelare kan skicka filen. Av som standard och vid varje inloggning (Core.lua);
--- avstängd kostar den en tabelluppslagning per bildruta.
+-- /wis tipdebug captures client tooltip rebuilds and changed lines in WISDB.tipLog.
+-- The log is off by default and resets to off at login.
 ---------------------------------------------------------------------------
 
 local TIPLOG_MAX = 1500
@@ -71,26 +66,19 @@ local function Line1(tooltip)
 end
 
 ---------------------------------------------------------------------------
--- Blizzards egna rader (typ "Leather", "Main Hand", "Instant")
---
--- Spelet bygger om en tooltip som visas ungefär fem gånger i sekunden, och då står allt på engelska
--- igen. Raderna översätts därför här, i samma bildruta som ombygget, i stället för av UI-genomgången
--- (UI.lua), som kommer några bildrutor senare och gör att texten blinkar.
---
--- Blizzards rader känns igen på texten i data.lines (det tooltipen byggdes av). Rader som andra addons
--- lägger till finns inte där och lämnas orörda, även om ordlistan råkar ha en översättning.
--- Raderna matchas på text och inte på radnummer: i spelltooltips saknar vissa data.lines text och
--- visas inte, så numren glider isär.
+-- Translate the client’s lines during the tooltip rebuild to avoid visual flicker.
+-- Match against data.lines by text since an omitted spell line changes subsequent line numbers.
+-- Preserve lines added by other addons.
 ---------------------------------------------------------------------------
 
--- data.lines har grammatikkoden kvar ("3 |4Charge:Charges;"), tooltipen visar den upplöst ("3 Charges").
+-- Resolve grammar codes such as "3 |4Charge:Charges;" to match the displayed line.
 local function ResolvePlural(s)
 	return (s:gsub("([%d%.,]+)(%s*)|4([^:;]*):([^;]*);", function(n, sp, one, many)
 		return n .. sp .. (tonumber((n:gsub(",", ""))) == 1 and one or many)
 	end))
 end
 
--- Tooltips vars rader den här filen har översatt. UI.lua hoppar över dem; töms när tooltipen töms.
+-- Mark translated tooltips so UI.lua skips them. Clear the mark when the tooltip is cleared.
 WPS.tooltipHandled = setmetatable({}, { __mode = "k" })
 
 local function TranslateDataLines(tooltip, data, context)
@@ -113,7 +101,7 @@ local function TranslateDataLines(tooltip, data, context)
 	end
 	local name = tooltip:GetName()
 	for i = 1, tooltip:NumLines() do
-		-- Rad 1 vänster är namnet; det sköts med id eller namnuppslag.
+		-- Handle the first left-side line (the name) by ID or name lookup.
 		for _, side in ipairs(i == 1 and { "Right" } or { "Left", "Right" }) do
 			local fs = _G[name .. "Text" .. side .. i]
 			local text = fs and fs:GetText()
@@ -201,7 +189,7 @@ local function OnItem(tooltip, data)
 	if t then TranslateItemLines(tooltip, name, t) end
 	pcall(TranslateDataLines, tooltip, data, "item")
 	if not t then
-		-- Föremål utan egen post i Item.lua: använd namnuppslaget direkt, av samma skäl som ovan.
+		-- Fall back to the name lookup for items without an ID entry.
 		local sv = WPS.Name(line1:GetText())
 		if sv then
 			line1:SetText(sv)
@@ -214,8 +202,7 @@ local function OnItem(tooltip, data)
 	local translated = ItemTitle(t, english)
 	if translated and english and not isSecret(english) and english ~= translated then
 		line1:SetText(translated)
-		-- Grå rad med originalnamn skapat genom AddLine() taintar oss.
-		-- För nu visar tooltips bara svenska namn; du kan se engelska med tangenten för originaltext.
+		-- Display the original name through the modifier. Adding an extra line here causes taint.
 	end
 
 	if t.d and t.h then
@@ -266,7 +253,7 @@ local function OnSpell(tooltip, data)
 end
 
 ---------------------------------------------------------------------------
--- Buffar och debuffar
+-- Buffs and debuffs
 ---------------------------------------------------------------------------
 
 local function OnAura(tooltip, data)
@@ -295,16 +282,15 @@ local function OnAura(tooltip, data)
 end
 
 ---------------------------------------------------------------------------
--- NPC:er (muspekaren över en varelse)
+-- NPC and player tooltips
 ---------------------------------------------------------------------------
 
 local function Plain(s)
 	return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
 end
 
--- Spelare: "Level 38 Human Warrior (Player)". Ras och klass kan innehålla mellanslag ("Night Elf"),
--- så formatnycklarna i Ui.lua kan inte dela upp dem. Spelarens engelska ras och klass fås exakt från
--- GUID:en, och just de orden byts på den rad som innehåller båda.
+-- Resolve races and classes from the player GUID to handle names that contain spaces.
+-- Replace them on the tooltip line that contains both.
 local function TranslatePlayerLine(tooltip, guid)
 	if not (GetPlayerInfoByGUID and WPS.On("ui")) then return end
 	local classLocal, classFile, raceLocal, raceFile = GetPlayerInfoByGUID(guid)
@@ -344,16 +330,12 @@ local function OnUnit(tooltip, data)
 	if sv and line1 then
 		line1:SetText(sv)
 	end
-	-- Övriga rader: NPC-titel (<Innkeeper>), nivå och typ (Level 26, Beast), spelare (Level 38 Undead
-	-- (Player)), Skinnable, uppdrag och målrader (5/8 Dragonmaw War Banner). Bara Blizzards egna rader
-	-- (data.lines): andra addons rader, t.ex. Questies, lämnas på engelska. Samma uppslag som
-	-- gränssnittet (UI.lua).
+	-- Apply the shared UI lookups to stock lines for roles, levels, creature types, and quest objectives.
 	pcall(TranslateDataLines, tooltip, data, "npc")
 	tooltip:Show()
 end
 
--- Klienten kan lämna ut "hemliga" värden (t.ex. auror i instanser) som kastar fel vid
--- första jämförelsen. Då låter vi tooltipen vara engelsk i stället för att visa ett Lua-fel.
+-- Restricted client values can raise errors during comparison. Leave the text visible when this happens.
 local KIND = { [OnItem] = "item", [OnSpell] = "spell", [OnAura] = "aura", [OnUnit] = "unit" }
 
 local function Snapshot(tooltip, data, kind)
@@ -367,8 +349,8 @@ local function Snapshot(tooltip, data, kind)
 	WPS.Remember("tooltip", { kind = kind, id = data and data.id, guid = data and data.guid, lines = lines })
 end
 
--- Felsökning: jämför data.lines (raderna Blizzard byggde tooltipen av) med tooltipens rader.
--- Hela listan loggas första gången per id och session; därefter bara antal och avvikelser.
+-- Log all client tooltip lines on the first observation per ID and session.
+-- Log counts and differences on later observations.
 local dlSeen = {}
 local function LogDataLines(tooltip, data, kind)
 	local name = tooltip:GetName()
@@ -422,8 +404,7 @@ WPS.OnLogin(function()
 	if types.Unit then TooltipDataProcessor.AddTooltipPostCall(types.Unit, Safe(OnUnit)) end
 	WPS.hooks["Tooltip: buffar (UnitAura)"] = types.UnitAura ~= nil
 
-	-- Felsökning: loggar varje bildruta där GameTooltip visas/döljs eller någon rad (vänster L, höger R)
-	-- ändrar text. Bara raderna som ändrats loggas, med radnummer.
+	-- On a visibility or text change, log the changed lines with their index and column.
 	local prev, wasShown = {}, false
 	local function Clip(v)
 		if v == nil then return "<none>" end
@@ -458,10 +439,8 @@ WPS.OnLogin(function()
 		prev = cur
 	end)
 
-	-- Rader som Blizzard lägger till EFTER post-anropen (t.ex. "<Right click for Frame Settings>" på
-	-- porträttens tooltip) finns inte i data.lines och skulle annars bara översättas av UI-genomgången,
-	-- som kommer några bildrutor senare: det blinkar. Bara texterna i EXTRA översätts här, så att
-	-- andra addons rader inte rörs.
+	-- Some stock lines appear after the tooltip data callbacks. Translate only known extra lines here
+	-- so strings from other addons are preserved.
 	local EXTRA = { ["<Right click for Frame Settings>"] = true }
 	local function TranslateExtras(tip)
 		if not WPS.On("ui") or not WPS.UITranslate then return end
@@ -482,11 +461,8 @@ WPS.OnLogin(function()
 		end
 	end
 
-	-- Yrkesfönstren (Classic): SetTradeSkillItem och SetCraftItem är äldre metoder som inte går genom
-	-- TooltipDataProcessor, så post-anropen ovan körs aldrig för dem. Fönstrets OnUpdate bygger om
-	-- tooltipen varje bildruta medan muspekaren står på ikonen, och bara UI-genomgången (var 0,2 s)
-	-- översatte: det blinkade (debug_data/item_flicker, Parachute Cloak). Översätt direkt efter varje
-	-- ombyggnad med samma OnItem som övriga föremål; raderna som finns just då räknas som Blizzards.
+	-- Legacy trade skill and crafting tooltips bypass TooltipDataProcessor and rebuild every frame.
+	-- Run the shared item handler immediately after the rebuild.
 	local itemFromLegacy = Safe(OnItem)
 	local function AfterLegacyItem(tip, link)
 		if type(link) ~= "string" or isSecret(link) then return end
@@ -526,7 +502,7 @@ WPS.OnLogin(function()
 		end
 	end
 
-	-- Flaggan från TranslateDataLines gäller bara innehållet den sattes för.
+	-- The translated flag applies only to the current contents.
 	for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
 		if tip and tip.HookScript then
 			local clear = function(self) WPS.tooltipHandled[self] = nil end
@@ -535,7 +511,7 @@ WPS.OnLogin(function()
 		end
 	end
 
-	-- Tangenten för engelska (Alt som standard) tryckt/släppt medan tooltipen visas: bygg om den.
+	-- Rebuild a visible tooltip when the original-text modifier is pressed or released.
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("MODIFIER_STATE_CHANGED")
 	f:SetScript("OnEvent", function(_, _, key)
