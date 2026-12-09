@@ -2,7 +2,7 @@
 
 ## Reporting a translation issue
 
-Open a [GitHub issue](https://github.com/niemiville/wow-ikuisesti-suomeksi/issues) with the original text, its location in the game, and your suggested correction if you have one. Screenshots are welcome.
+Open a [GitHub issue](https://github.com/niemiville/wow-forever-suomeksi/issues) with the original text, its location in the game, and your suggested correction if you have one. Screenshots are welcome.
 
 To save an in-game report, open the relevant text or tooltip, type `/wis palaute <description>`, and log out or use `/reload`. The report is stored under `WISDB.reports` in `WTF/Account/<account>/SavedVariables/wow-ikuisesti-suomeksi.lua`. Share the relevant excerpt after removing any personal information. For intermittent tooltip issues, use `/wis tipdebug on` to collect a short log under `WISDB.tipLog` and turn it off with `/wis tipdebug off`.
 
