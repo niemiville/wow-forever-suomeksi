@@ -10,6 +10,8 @@
 
 Lisäosa kääntää tehtäviä ja niiden seurantaa, NPC-hahmojen nimiä ja vuorosanoja, esineitä, loitsuja, kartan paikannimiä, järjestelmäviestejä ja käyttöliittymää. Kattavuus vaihtelee pelin eri osissa. Puuttuvan käännöksen kohdalla näkyy pelin alkuperäinen teksti.
 
+Käännöstyössä on käytetty tekoälyä apuna.
+
 ### Asennus
 
 1. Aseta pelin kieleksi **English (US)**.
@@ -40,6 +42,8 @@ Ilmoita puuttuvasta tai virheellisestä käännöksestä [GitHubissa](https://gi
 ### What is translated?
 
 The addon covers quests and the objective tracker, NPC names and dialogue, items, spells, map labels, system messages, and the user interface. Coverage varies by game feature. Text without a translation is displayed in English.
+
+AI was used to assist with the Finnish translations.
 
 ### Installation
 
