@@ -226,12 +226,22 @@ local textChanged = false
 local function Apply(fs)
 	local text = fs:GetText()
 	if isSecret(text) or type(text) ~= "string" or text == "" then return end
-	local tooltip = IsTooltip(fs.GetParent and fs:GetParent())
+	local parent = fs.GetParent and fs:GetParent()
+	local tooltip = IsTooltip(parent)
 	local regionName = tooltip and fs.GetName and fs:GetName()
 	-- Let the item callback translate armor types in the tooltip's right column.
 	if regionName and regionName:match("TextRight%d+$") and WPS.L.ui_item_armor
 		and WPS.L.ui_item_armor[text] then return end
-	local sv = tooltip and WPS.UITranslateTooltip(text) or Translate(text)
+	local sv
+	local owner = fs == GameTooltipTextLeft1 and parent == GameTooltip and parent.GetOwner and parent:GetOwner()
+	local button = owner and owner.GetName and owner:GetName()
+	if button and button:match("MicroButton$") then
+		sv = TranslateMicroTitle(text)
+	elseif tooltip then
+		sv = WPS.UITranslateTooltip(text)
+	else
+		sv = Translate(text)
+	end
 	if sv and sv ~= text then
 		if WPS.TipLog and WPS.db and WPS.db.tipDebug then
 			local n = fs.GetName and fs:GetName()

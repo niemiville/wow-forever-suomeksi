@@ -4,6 +4,11 @@ Varje version har en sektion `## <version>` som matchar `## Version:` i `wow-iku
 Release-workflowen använder sektionen som text för GitHub-releasen och CurseForge.
 Håll den kort: nyheter och rättningar, och lyft bara fram viktiga översättningar.
 
+## 0.4.41
+
+- Lisätty vielä 9 231 käyttöliittymän tekstiä ja tekstipohjaa GlobalStrings-luettelosta.
+- Päävalikon kuvakkeiden vihjetekstit säilyttävät niissä näkyvät pikanäppäimet.
+
 ## 0.4.40
 
 - Lisätty 9 232 käyttöliittymän tekstiä ja tekstipohjaa GlobalStrings-luettelosta.
