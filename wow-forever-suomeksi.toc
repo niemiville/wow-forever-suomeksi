@@ -2,7 +2,7 @@
 ## Title: WoW Forever suomeksi
 ## Notes: WoW Foreverin tehtävien, loitsujen, kartan ja käyttöliittymän suomennos. /wis
 ## Author: Ville Niemi, Croes1, Ninsew
-## Version: 0.4.43
+## Version: 0.4.44
 ## X-License: GPL-3.0-or-later
 ## SavedVariables: WISDB
 ## IconTexture: Interface\AddOns\wow-forever-suomeksi\assets\icon

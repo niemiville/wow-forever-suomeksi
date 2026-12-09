@@ -28,12 +28,30 @@ local function BarText(bar)
 	return bar.Text or bar.text or (bar.GetName and bar:GetName() and _G[bar:GetName() .. "Text"])
 end
 
--- Replace the English spell name when it matches the active cast. Preserve failure messages and addon text.
+local function TranslateCastStatus(original)
+	if not WPS.On("ui") or isSecret(original) or type(original) ~= "string" then return end
+	if original == "Interrupted" or original == "Failed" then
+		return WPS.L.ui[original]
+	end
+	if original:match("^Interrupted: .+") then return WPS.UITranslate(original) end
+end
+
+local function ApplyCastStatus(fs, original)
+	local translated = TranslateCastStatus(original)
+	if translated and translated ~= original then
+		fs:SetText(translated)
+		return true
+	end
+end
+
+-- A cast can end before the client updates the visible status text.
 local function UpdateBar(bar)
-	if not WPS.On("spell") then return end
-	local unit = bar.unit
 	local fs = BarText(bar)
-	if not (unit and fs and bar:IsShown()) then return end
+	if not (fs and bar:IsShown()) then return end
+	local shown = fs:GetText()
+	if isSecret(shown) or ApplyCastStatus(fs, shown) or not WPS.On("spell") then return end
+	local unit = bar.unit
+	if not unit then return end
 	local name, text, _, _, _, _, _, _, spellID = UnitCastingInfo(unit)
 	if not name then
 		local _
@@ -41,7 +59,6 @@ local function UpdateBar(bar)
 	end
 	if not name or isSecret(name) or isSecret(spellID) then return end
 	local sv = CastName(spellID) or (WPS.L.names_spell and WPS.L.names_spell[name])
-	local shown = fs:GetText()
 	if sv and (shown == name or shown == text) then fs:SetText(sv) end
 	if unit == "player" or unit == "pet" then
 		WPS.Remember("castbar", { id = spellID, en = text or name, sv = fs:GetText() })
@@ -54,16 +71,9 @@ local function HookBar(bar, label)
 	hookedBars[bar] = true
 	bar:HookScript("OnEvent", function(self) pcall(UpdateBar, self) end)
 	bar:HookScript("OnShow", function(self) pcall(UpdateBar, self) end)
-	local fs = label and BarText(bar)
+	local fs = BarText(bar)
 	if fs and not hookedCastText[fs] then
-		hookedCastText[fs] = true
-		pcall(hooksecurefunc, fs, "SetText", function(self, original)
-			if not WPS.On("ui") or isSecret(original) then return end
-			if original == "Interrupted" or original == "Failed" then
-				local translated = WPS.L.ui[original]
-				if translated and translated ~= original then self:SetText(translated) end
-			end
-		end)
+		hookedCastText[fs] = pcall(hooksecurefunc, fs, "SetText", ApplyCastStatus)
 	end
 	if label then WPS.hooks["Castbar: " .. label] = true end
 	return true
@@ -73,6 +83,21 @@ local function HookNamePlateBar(unit)
 	local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
 	local uf = plate and plate.UnitFrame
 	if uf then HookBar(uf.castBar or uf.CastBar) end
+end
+
+-- Update a matching on-screen error after the client has displayed it.
+local function HookCastErrors(frame)
+	if not (frame and frame.TryDisplayMessage and frame.GetFontStringByID) then return end
+	hooksecurefunc(frame, "TryDisplayMessage", function(self, messageType, original)
+		if isSecret(messageType) or isSecret(original) or original ~= "Interrupted" then return end
+		pcall(function()
+			local fs = self:GetFontStringByID(messageType)
+			if fs then
+				local shown = fs:GetText()
+				if not isSecret(shown) and shown == original then ApplyCastStatus(fs, original) end
+			end
+		end)
+	end)
 end
 
 -- The original world text is drawn by the game. Lua can add text to an active UI nameplate.
@@ -179,13 +204,17 @@ WPS.OnLogin(function()
 	HookBar(TargetFrameSpellBar, "kohde")
 	HookBar(FocusFrameSpellBar)
 	HookBar(PetCastingBarFrame)
+	pcall(HookCastErrors, UIErrorsFrame)
 
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("PLAYER_TARGET_CHANGED")
 	events:RegisterEvent("UNIT_NAME_UPDATE")
 	-- Run after the current event has reached the stock cast bar.
 	local playerCast = CreateFrame("Frame")
-	for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_EMPOWER_START" }) do
+	for _, event in ipairs({
+		"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_EMPOWER_START",
+		"UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED",
+	}) do
 		pcall(playerCast.RegisterUnitEvent, playerCast, event, "player")
 	end
 	playerCast:SetScript("OnEvent", function()

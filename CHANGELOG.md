@@ -2,6 +2,10 @@
 
 Kunkin version otsikko vastaa TOC-tiedoston versionumeroa. Julkaisutyönkulku käyttää kyseisen kohdan tekstiä julkaisutietoina.
 
+## 0.4.44
+
+- Loitsupalkkien keskeytysviestit ja ruudulla näkyvä keskeytysilmoitus suomennetaan.
+
 ## 0.4.43
 
 - Lisäosan nimi on nyt WoW Forever suomeksi. Asennuskansio ja TOC-tiedosto käyttävät nimeä `wow-forever-suomeksi`.
