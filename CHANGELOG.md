@@ -2,6 +2,10 @@
 
 Kunkin version otsikko vastaa TOC-tiedoston versionumeroa. Julkaisutyönkulku käyttää kyseisen kohdan tekstiä julkaisutietoina.
 
+## 0.4.45
+
+- README kertoo nyt suomeksi ja englanniksi tekoälyn käytöstä käännöstyössä.
+
 ## 0.4.44
 
 - Loitsupalkkien keskeytysviestit ja ruudulla näkyvä keskeytysilmoitus suomennetaan.
