@@ -14,8 +14,9 @@ local function Tokenize(s)
 	while i <= n do
 		local c = s:sub(i, i)
 		if c ~= "$" then
-			lit[#lit + 1] = c
-			i = i + 1
+			local nextToken = s:find("$", i, true) or n + 1
+			lit[#lit + 1] = s:sub(i, nextToken - 1)
+			i = nextToken
 		else
 			local nx = s:sub(i + 1, i + 1)
 			local tok, kind, j
@@ -240,7 +241,7 @@ local function ResolveSpellReference(eng, translated)
 end
 
 -- engTpl and svTpl are the English and Finnish templates. resolved is the live English text.
-function WPS.Resolve(engTpl, svTpl, resolved)
+local function Resolve(engTpl, svTpl, resolved)
 	if engTpl and svTpl and engTpl:match("^%$@spell") then
 		engTpl, svTpl = ResolveSpellReference(engTpl, svTpl)
 	end
@@ -275,4 +276,19 @@ function WPS.Resolve(engTpl, svTpl, resolved)
 		end
 	end
 	return Try(1)
+end
+
+-- Tooltip refreshes commonly resolve identical inputs. Keep one short result,
+-- including misses, while letting changes in the live values trigger a new match.
+local lastEnglish, lastFinnish, lastResolved, lastResult
+function WPS.Resolve(engTpl, svTpl, resolved)
+	if engTpl == lastEnglish and svTpl == lastFinnish and resolved == lastResolved then
+		return lastResult
+	end
+	local result = Resolve(engTpl, svTpl, resolved)
+	if (not engTpl or #engTpl <= 1024) and (not svTpl or #svTpl <= 1024)
+		and (not resolved or #resolved <= 1024) and (not result or #result <= 1024) then
+		lastEnglish, lastFinnish, lastResolved, lastResult = engTpl, svTpl, resolved, result
+	end
+	return result
 end

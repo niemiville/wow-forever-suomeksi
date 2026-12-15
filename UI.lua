@@ -8,8 +8,8 @@ local isSecret = issecretvalue or function() return false end
 
 local exact = {}   -- English text to Finnish text
 local formats = {} -- { pat, order, sv, literal } för texter med %s/%d
-local globalExact = {}
 local globalFormats = {}
+local globalSource, globalHasFormats, mapsReady
 local formatToken = "%%[%d%$%.%-]*[sdfi%%]"
 
 local function AddGlobalFormat(en, fi, compile)
@@ -38,17 +38,17 @@ local function BuildMaps()
 		end
 	end
 	table.sort(formats, BySpecificity)
-	for en, fi in pairs(WPS.L.ui_globals or {}) do
+	globalSource, globalHasFormats = WPS.L.ui_globals, compile ~= nil
+	for en, fi in pairs(globalSource or {}) do
 		if en:find("|4", 1, true) and compile then
 			AddGlobalFormat(en:gsub("|4([^:;]*):[^;]*;", "%1"), (fi:gsub("|4([^:;]*):[^;]*;", "%1")), compile)
 			AddGlobalFormat(en:gsub("|4[^:;]*:([^;]*);", "%1"), (fi:gsub("|4[^:;]*:([^;]*);", "%1")), compile)
 		elseif en:find(formatToken) and compile then
 			AddGlobalFormat(en, fi, compile)
-		else
-			globalExact[en] = fi
 		end
 	end
 	for _, group in pairs(globalFormats) do table.sort(group, BySpecificity) end
+	mapsReady = true
 end
 
 -- Fill the Finnish format with captured values in positional or sequential order.
@@ -67,8 +67,16 @@ local function QText(text)
 	return WPS.On("quest") and WPS.L.qtext[text] or nil
 end
 
+local function GlobalName(text)
+	local value = globalSource and globalSource[text]
+	-- Formatted entries are handled by the same compiled patterns as before.
+	if value and (not globalHasFormats or (not text:find("|4", 1, true) and not text:find(formatToken))) then
+		return value
+	end
+end
+
 local function Name(text)
-	return exact[text] or WPS.Name(text) or QText(text) or globalExact[text]
+	return exact[text] or WPS.Name(text) or QText(text) or GlobalName(text)
 end
 
 local Translate
@@ -93,20 +101,24 @@ local function ToMeters(s)
 	end))
 end
 
+local function RenderMatch(format, depth, translateArguments, ...)
+	if ... == nil then return end
+	local args = {}
+	for i, n in ipairs(format.order) do
+		local value = select(i, ...)
+		args[n] = (translateArguments and depth < 2
+			and (Translate(value, depth + 1) or TranslateList(value, depth + 1))) or value
+	end
+	local out = Fill(format.sv, args)
+	if WPS.On("meters") then out = ToMeters(out) end
+	return out
+end
+
 local function MatchFormats(group, text, depth, translateArguments)
-	for _, f in ipairs(group or {}) do
-		local caps = { text:match(f.pat) }
-		if caps[1] ~= nil then
-			local args = {}
-			for i, n in ipairs(f.order) do
-				local a = caps[i]
-				args[n] = (translateArguments and depth < 2
-					and (Translate(a, depth + 1) or TranslateList(a, depth + 1))) or a
-			end
-			local out = Fill(f.sv, args)
-			if WPS.On("meters") then out = ToMeters(out) end
-			return out
-		end
+	if not group then return end
+	for _, format in ipairs(group) do
+		local result = RenderMatch(format, depth, translateArguments, text:match(format.pat))
+		if result then return result end
 	end
 end
 
@@ -181,7 +193,39 @@ function Translate(text, depth)
 		if sv then return pre .. sv .. post end
 	end
 end
-WPS.UITranslate = function(text) return Translate(text, 0) end
+-- Cache short strings and misses. Long, one-off text should not be retained.
+local CACHE_SIZE = 512
+local cache, cacheKeys, cacheSlot, cacheSettings = {}, {}, 1
+
+local function CachedTranslate(text)
+	if isSecret(text) or type(text) ~= "string" or text == "" then return nil end
+	if not mapsReady or #text > 256 then return Translate(text, 0) end
+
+	local db = WPS.db
+	local settings = WPS.showOriginal and 1 or 0
+	if db then
+		settings = settings + (db.quest and 2 or 0) + (db.item and 4 or 0)
+			+ (db.spell and 8 or 0) + (db.npc and 16 or 0) + (db.zone and 32 or 0)
+			+ (db.meters and 64 or 0)
+	end
+	if settings ~= cacheSettings then
+		cache, cacheKeys, cacheSlot, cacheSettings = {}, {}, 1, settings
+	end
+
+	local translated = cache[text]
+	if translated == false then return nil end
+	if translated ~= nil then return translated end
+	translated = Translate(text, 0)
+	if not translated or #translated <= 512 then
+		local oldest = cacheKeys[cacheSlot]
+		if oldest then cache[oldest] = nil end
+		cache[text], cacheKeys[cacheSlot] = translated or false, text
+		cacheSlot = cacheSlot % CACHE_SIZE + 1
+	end
+	return translated
+end
+
+WPS.UITranslate = CachedTranslate
 -- Tooltip-specific terms take precedence, including equipment slots such as "Back".
 WPS.UITranslateTooltip = function(text, context)
 	local armor = (context == true or context == "item") and WPS.L.ui_item_armor
@@ -189,7 +233,7 @@ WPS.UITranslateTooltip = function(text, context)
 	local titles = context == "npc" and WPS.On("npc") and WPS.L.npc_titles
 	if titles and titles[text] then return titles[text] end
 	local tip = WPS.L.ui_tooltip
-	return (tip and tip[text]) or Translate(text, 0)
+	return (tip and tip[text]) or CachedTranslate(text)
 end
 
 -- Microbutton titles include the actual binding. Keep its text and color unchanged.
@@ -229,7 +273,7 @@ local function Apply(fs)
 	elseif tooltip then
 		sv = WPS.UITranslateTooltip(text)
 	else
-		sv = Translate(text)
+		sv = CachedTranslate(text)
 	end
 	if sv and sv ~= text then
 		if WPS.TipLog and WPS.db and WPS.db.tipDebug then
@@ -291,23 +335,32 @@ local function HookButton(frame)
 	pcall(hooksecurefunc, frame, "SetFormattedText", AfterButtonSetText)
 end
 
-local function Walk(frame, depth)
-	if (frame.IsForbidden and frame:IsForbidden()) or not frame:IsVisible()
-		or (InCombatLockdown() and frame.IsProtected and frame:IsProtected()) then return end
-	HookButton(frame)
-	for _, r in ipairs({ frame:GetRegions() }) do
-		if r:GetObjectType() == "FontString" and r:IsVisible() then
-			HookFontString(r)
+local Walk
+
+local function WalkRegions(...)
+	for i = 1, select("#", ...) do
+		local region = select(i, ...)
+		if region:GetObjectType() == "FontString" and region:IsVisible() then
+			HookFontString(region)
 			busy = true
-			pcall(Apply, r)
+			pcall(Apply, region)
 			busy = false
 		end
 	end
-	if depth < 30 then
-		for _, child in ipairs({ frame:GetChildren() }) do
-			Walk(child, depth + 1)
-		end
+end
+
+local function WalkChildren(depth, ...)
+	for i = 1, select("#", ...) do
+		Walk(select(i, ...), depth)
 	end
+end
+
+Walk = function(frame, depth)
+	if (frame.IsForbidden and frame:IsForbidden()) or not frame:IsVisible()
+		or (InCombatLockdown() and frame.IsProtected and frame:IsProtected()) then return end
+	HookButton(frame)
+	WalkRegions(frame:GetRegions())
+	if depth < 30 then WalkChildren(depth + 1, frame:GetChildren()) end
 end
 
 local function SafeWalk(frame)
@@ -474,7 +527,7 @@ local function DumpFrame(frame, out, depth)
 			local text = r:GetText()
 			if type(text) == "string" and text ~= "" and not isSecret(text)
 				and text:find("[A-Za-z]") and not text:find("|H")
-				and Translate(text, 0) == nil then
+				and CachedTranslate(text) == nil then
 				out[text] = out[text] or (frame.GetName and frame:GetName() or "?")
 			end
 		end

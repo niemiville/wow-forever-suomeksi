@@ -5,6 +5,9 @@ local _, WPS = ...
 
 local GREY = { 0.6, 0.6, 0.6 }
 local isSecret = issecretvalue or function() return false end
+local LINE_FIELDS = { "leftText", "rightText" }
+local LINE_SIDES = { "Left", "Right" }
+local DEBUG_SIDES = { "L", "R" }
 
 local function Norm(s)
 	s = (s or ""):gsub("|[cC]%x%x%x%x%x%x%x%x", ""):gsub("|[rR]", ""):gsub("\r\n", "\n")
@@ -20,14 +23,11 @@ local function FindLine(tooltip, matches)
 		local text = fs and fs:GetText()
 		if text then
 			local plain = Norm(text)
-			local candidates = {
-				{ plain, "", "" },
-				{ plain:match('^"(.*)"$'), '"', '"' },
-				{ plain:match("^Use: (.*)$"), "Käyttö: ", "" },
-			}
-			for _, c in ipairs(candidates) do
-				if c[1] and matches(c[1]) then return fs, c[2], c[3] end
-			end
+			if matches(plain) then return fs, "", "" end
+			local quoted = plain:match('^"(.*)"$')
+			if quoted and matches(quoted) then return fs, '"', '"' end
+			local used = plain:match("^Use: (.*)$")
+			if used and matches(used) then return fs, "Käyttö: ", "" end
 		end
 	end
 end
@@ -88,7 +88,7 @@ local function TranslateDataLines(tooltip, data, context)
 	if not (translate and lines and WPS.On("ui")) then return end
 	local own = {}
 	for _, line in ipairs(lines) do
-		for _, field in ipairs({ "leftText", "rightText" }) do
+		for _, field in ipairs(LINE_FIELDS) do
 			local text = line[field]
 			if type(text) == "string" and text ~= "" and not isSecret(text) then
 				own[ResolvePlural(text)] = true
@@ -102,7 +102,8 @@ local function TranslateDataLines(tooltip, data, context)
 	local name = tooltip:GetName()
 	for i = 1, tooltip:NumLines() do
 		-- Handle the first left-side line (the name) by ID or name lookup.
-		for _, side in ipairs(i == 1 and { "Right" } or { "Left", "Right" }) do
+		for index = i == 1 and 2 or 1, 2 do
+			local side = LINE_SIDES[index]
 			local fs = _G[name .. "Text" .. side .. i]
 			local text = fs and fs:GetText()
 			local title = context == "npc" and type(text) == "string" and not isSecret(text) and text:match("^<(.+)>$")
@@ -152,7 +153,8 @@ end
 local function TranslateItemLines(tooltip, name, row)
 	if not (row.e or row.nameDescriptionSource or row.setNameSource) then return end
 	for i = 1, tooltip:NumLines() do
-		for _, side in ipairs(i == 1 and { "Right" } or { "Left", "Right" }) do
+		for index = i == 1 and 2 or 1, 2 do
+			local side = LINE_SIDES[index]
 			local fs = _G[name .. "Text" .. side .. i]
 			local text = fs and fs:GetText()
 			if type(text) == "string" and not isSecret(text) then
@@ -361,7 +363,7 @@ local function LogDataLines(tooltip, data, kind)
 	local full = not dlSeen[key]
 	dlSeen[key] = true
 	for i, line in ipairs(lines) do
-		for _, side in ipairs({ "Left", "Right" }) do
+		for _, side in ipairs(LINE_SIDES) do
 			local field = side == "Left" and "leftText" or "rightText"
 			local en = line[field]
 			local fs = _G[name .. "Text" .. side .. i]
@@ -410,7 +412,7 @@ WPS.OnLogin(function()
 		if v == nil then return "<none>" end
 		return (Show(v):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\n", "\\n"):sub(1, 40))
 	end
-	CreateFrame("Frame"):SetScript("OnUpdate", function()
+	local function TraceTooltip()
 		if not (WPS.db and WPS.db.tipDebug) then return end
 		local shown = GameTooltip:IsShown()
 		if shown ~= wasShown then
@@ -421,7 +423,7 @@ WPS.OnLogin(function()
 		if not shown then return end
 		local cur = {}
 		for i = 1, math.min(GameTooltip:NumLines(), 25) do
-			for _, side in ipairs({ "L", "R" }) do
+			for _, side in ipairs(DEBUG_SIDES) do
 				local fs = _G["GameTooltipText" .. (side == "L" and "Left" or "Right") .. i]
 				local text = fs and fs:IsShown() and fs:GetText() or nil
 				if text == "" then text = nil end
@@ -429,7 +431,7 @@ WPS.OnLogin(function()
 			end
 		end
 		for i = 1, 25 do
-			for _, side in ipairs({ "L", "R" }) do
+			for _, side in ipairs(DEBUG_SIDES) do
 				local k = side .. i
 				if cur[k] ~= prev[k] then
 					WPS.TipLog("frame", k, Clip(prev[k]), "->", Clip(cur[k]))
@@ -437,7 +439,17 @@ WPS.OnLogin(function()
 			end
 		end
 		prev = cur
-	end)
+	end
+	local debugFrame
+	function WPS.SetTooltipDebug(enabled)
+		if enabled then
+			debugFrame = debugFrame or CreateFrame("Frame")
+			debugFrame:SetScript("OnUpdate", TraceTooltip)
+		elseif debugFrame then
+			debugFrame:SetScript("OnUpdate", nil)
+			prev, wasShown = {}, false
+		end
+	end
 
 	-- Some stock lines appear after the tooltip data callbacks. Translate only known extra lines here
 	-- so strings from other addons are preserved.
@@ -471,7 +483,7 @@ WPS.OnLogin(function()
 		local lines, name = {}, tip:GetName()
 		for i = 1, tip:NumLines() do
 			local line = {}
-			for _, side in ipairs({ "Left", "Right" }) do
+			for _, side in ipairs(LINE_SIDES) do
 				local fs = _G[name .. "Text" .. side .. i]
 				local text = fs and fs:IsShown() and fs:GetText()
 				if type(text) == "string" and text ~= "" and not isSecret(text) then

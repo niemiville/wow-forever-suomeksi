@@ -268,9 +268,11 @@ SlashCmdList.WIS = function(msg)
 		-- Enabling the tooltip debug log clears the previous log.
 		if arg == "on" then
 			WPS.db.tipDebug, WPS.db.tipLog = true, {}
+			if WPS.SetTooltipDebug then WPS.SetTooltipDebug(true) end
 			WPS.Print("tipdebug: |cff00ff00päällä|r (loki tyhjennetty). Pidä osoitinta virheen kohdalla hetki. Kirjoita sitten /reload tallentaaksesi lokin.")
 		elseif arg == "off" then
 			WPS.db.tipDebug = nil
+			if WPS.SetTooltipDebug then WPS.SetTooltipDebug(false) end
 			WPS.Print("tipdebug: |cffff4444pois|r. Tallenna loki komennolla /reload. Se tyhjennetään, kun lokitus käynnistetään uudelleen.")
 		else
 			WPS.Print(("tipdebug: %s, %d riviä lokissa. /wis tipdebug on|off"):format(
