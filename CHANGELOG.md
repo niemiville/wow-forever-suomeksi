@@ -2,6 +2,12 @@
 
 Kunkin version otsikko vastaa TOC-tiedoston versionumeroa. Julkaisutyönkulku käyttää kyseisen kohdan tekstiä julkaisutietoina.
 
+## 0.4.47
+
+- `#showtooltip`-makrojen työkaluvihjeet eivät enää vilku suomen ja englannin välillä.
+- Makrojen työkaluvihjeissä näkyvät nyt myös loitsujen kuvaukset suomeksi.
+- Makroikkunan Delete-painikkeen teksti on nyt Poista.
+
 ## 0.4.46
 
 - Vähennetty käyttöliittymän käännöshakujen, skannausten ja työkaluvihjeiden muisti- ja suoritinkuormaa.
