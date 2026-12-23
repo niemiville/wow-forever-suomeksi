@@ -181,7 +181,7 @@ local function ItemTitle(row, text)
 	return row.n
 end
 
-local function OnItem(tooltip, data)
+local function OnItem(tooltip, data, alreadyShown)
 	if not (data and data.id) then return "skip:no-id" end
 	if not Active("item") then return "skip:inactive(on=" .. tostring(WPS.On("item")) .. ")" end
 	local name = tooltip.GetName and tooltip:GetName()
@@ -211,7 +211,7 @@ local function OnItem(tooltip, data)
 		local fs, pre, post = FindLine(tooltip, function(text) return WPS.Hash(text) == t.h end)
 		if fs then fs:SetText(pre .. t.d .. post) end
 	end
-	tooltip:Show()
+	if not alreadyShown then tooltip:Show() end
 	return "done"
 end
 
@@ -219,7 +219,56 @@ end
 -- Spells
 ---------------------------------------------------------------------------
 
-local function OnSpell(tooltip, data)
+local function TranslateSpellDescription(tooltip, id, t)
+	if not (t.d and C_Spell and C_Spell.GetSpellDescription) then return end
+	local raw = C_Spell.GetSpellDescription(id)
+	if not raw or isSecret(raw) then return end
+	local resolved = Norm(raw)
+	if resolved == "" then return end
+	local fs = FindLine(tooltip, function(text) return text == resolved end)
+	if not fs then return end
+	local rendered = raw:gsub("\r\n", "\n"):match("^%s*(.-)%s*$")
+	local sv = WPS.Resolve(t.e or rendered, t.d, rendered)
+	if not sv and t.e2 and t.d2 then
+		if t.e2:find("$", 1, true) or Norm(t.e2) == resolved then
+			sv = WPS.Resolve(t.e2, t.d2, rendered)
+		end
+	end
+	if sv then
+		fs:SetText(WPS.SpellDistances(sv))
+		return true
+	end
+end
+
+-- Some macro refreshes supply only visible lines. Match the displayed
+-- description too, since the same name can refer to several ranks.
+local spellRanks
+function WPS.TranslateVisibleSpell(tooltip, title)
+	if not title or not Active("spell") then return end
+	local name = WPS.L.names_spell[title]
+	if not name then return end
+	if not spellRanks then
+		spellRanks = {}
+		for id, row in pairs(WPS.L.spell) do
+			if row.n and row.d then
+				local ranks = spellRanks[row.n] or {}
+				ranks[#ranks + 1] = id
+				spellRanks[row.n] = ranks
+			end
+		end
+	end
+	local ranks = spellRanks[name]
+	if not ranks then return end
+	for i, id in ipairs(ranks) do
+		if TranslateSpellDescription(tooltip, id, WPS.L.spell[id]) then
+			-- Try the last matching rank first on the next native rebuild.
+			ranks[1], ranks[i] = id, ranks[1]
+			return true
+		end
+	end
+end
+
+local function OnSpell(tooltip, data, alreadyShown)
 	if not (data and data.id and Active("spell")) then return end
 	pcall(TranslateDataLines, tooltip, data)
 	local t = WPS.L.spell[data.id]
@@ -228,30 +277,17 @@ local function OnSpell(tooltip, data)
 	local line1 = name and _G[name .. "TextLeft1"]
 	if not line1 then return end
 
-	if t.n then line1:SetText(t.n) end
-
-	if t.d and C_Spell and C_Spell.GetSpellDescription then
-		local raw = C_Spell.GetSpellDescription(data.id)
-		local resolved = Norm(raw)
-		if resolved ~= "" then
-			local fs = FindLine(tooltip, function(text) return text == resolved end)
-			if fs then
-				local rendered = raw:gsub("\r\n", "\n"):match("^%s*(.-)%s*$")
-				local sv = WPS.Resolve(t.e or rendered, t.d, rendered)
-				if not sv and t.e2 and t.d2 then
-					if t.e2:find("$", 1, true) or Norm(t.e2) == resolved then
-						sv = WPS.Resolve(t.e2, t.d2, rendered)
-					end
-				end
-				if sv then fs:SetText(WPS.SpellDistances(sv)) end
-			end
-		end
+	if t.n then
+		local title = line1:GetText()
+		if not isSecret(title) and title ~= t.n then line1:SetText(t.n) end
 	end
+
+	TranslateSpellDescription(tooltip, data.id, t)
 	if t.er and t.r then
 		local fs, pre, post = FindLine(tooltip, function(text) return text == t.er end)
 		if fs then fs:SetText(pre .. t.r .. post) end
 	end
-	tooltip:Show()
+	if not alreadyShown then tooltip:Show() end
 end
 
 ---------------------------------------------------------------------------
@@ -402,6 +438,36 @@ WPS.OnLogin(function()
 	local types = Enum.TooltipDataType
 	TooltipDataProcessor.AddTooltipPostCall(types.Item, Safe(OnItem))
 	TooltipDataProcessor.AddTooltipPostCall(types.Spell, Safe(OnSpell))
+	-- SetAction can rewrite #showtooltip lines after the item/spell post-call.
+	-- Read the current display on every refresh, since macro conditions can change.
+	local function AfterAction(tip, slot)
+		if not tip:IsShown() or WPS.OriginalKeyDown() or GetActionInfo(slot) ~= "macro" then return end
+		local data = tip.GetTooltipData and tip:GetTooltipData()
+		if not data and C_TooltipInfo and C_TooltipInfo.GetAction then
+			data = C_TooltipInfo.GetAction(slot)
+		end
+		if data and data.type == types.Spell and data.id then
+			OnSpell(tip, data, true)
+		elseif data and data.type == types.Item and data.id then
+			OnItem(tip, data, true)
+		else
+			-- A macro's own ID is neither a spell ID nor an item ID.
+			if tip.GetSpell then
+				local _, id = tip:GetSpell()
+				if id then return OnSpell(tip, { id = id, lines = data and data.lines }, true) end
+			end
+			if tip.GetItem then
+				local _, link = tip:GetItem()
+				local id = link and tonumber(link:match("item:(%d+)"))
+				if id then OnItem(tip, { id = id, lines = data and data.lines }, true) end
+			end
+		end
+	end
+	if GameTooltip and GameTooltip.SetAction and GetActionInfo then
+		WPS.hooks["Tooltip: SetAction"] = pcall(hooksecurefunc, GameTooltip, "SetAction", function(tip, slot)
+			pcall(AfterAction, tip, slot)
+		end)
+	end
 	if types.UnitAura then TooltipDataProcessor.AddTooltipPostCall(types.UnitAura, Safe(OnAura)) end
 	if types.Unit then TooltipDataProcessor.AddTooltipPostCall(types.Unit, Safe(OnUnit)) end
 	WPS.hooks["Tooltip: buffar (UnitAura)"] = types.UnitAura ~= nil

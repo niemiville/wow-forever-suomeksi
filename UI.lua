@@ -476,6 +476,11 @@ end
 local function HookGameTooltip()
 	local f = GameTooltip
 	if not f or hooked.GameTooltip or not f.HookScript then return end
+	local lastTitle
+	local function ReadTitle()
+		local title = GameTooltipTextLeft1 and GameTooltipTextLeft1:GetText()
+		if not isSecret(title) then return title end
+	end
 	-- Show the tooltip again after changing text so the game recalculates its width.
 	local function WalkTooltip(self)
 		if AltOriginal(self) then return end
@@ -491,8 +496,15 @@ local function HookGameTooltip()
 				textChanged = true
 			end
 		end
+		if not Handled(self) and WPS.On("ui") and WPS.TranslateVisibleSpell
+			and not (self.IsForbidden and self:IsForbidden())
+			and not (InCombatLockdown() and self.IsProtected and self:IsProtected()) then
+			local ok, changed = pcall(WPS.TranslateVisibleSpell, self, ReadTitle())
+			if ok and changed then textChanged = true end
+		end
 		SafeWalk(self)
 		if textChanged and self:IsShown() then pcall(self.Show, self) end
+		lastTitle = ReadTitle()
 	end
 	local ok = pcall(function()
 		f:HookScript("OnShow", function(self)
@@ -508,8 +520,18 @@ local function HookGameTooltip()
 			end)
 		end)
 		f:HookScript("OnHide", function()
+			lastTitle = nil
 			if tickers.GameTooltip then tickers.GameTooltip:Cancel() end
 			tickers.GameTooltip = nil
+		end)
+		-- Native #showtooltip refreshes can bypass both SetText and spell
+		-- post-calls. Catch a rewritten title before the frame is drawn.
+		-- The slower ticker still covers changes to body lines alone.
+		f:HookScript("OnUpdate", function(self)
+			if Handled(self) or not WPS.On("ui") or AltOriginal(self) then return end
+			if self.IsForbidden and self:IsForbidden() then return end
+			local title = ReadTitle()
+			if title and title ~= lastTitle then WalkTooltip(self) end
 		end)
 	end)
 	hooked.GameTooltip = ok
